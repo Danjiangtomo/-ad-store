@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f8fc">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>広告ストア | AD STORE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -309,5 +314,6 @@ $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;renderAds()});$("clearHistory").onclick=async()=>{if(!user){openAuth();return}if(!confirm("閲覧履歴をすべて削除しますか？"))return;const {error}=await sb.from("ad_history").delete().eq("user_id",user.id);if(error){alert("履歴を削除できませんでした: "+error.message);return}renderHistory()};$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{setAdminTab("adminAdsTab",loadAdminAds)};$("adminBusinessesTab").onclick=()=>{setAdminTab("adminBusinessesTab",loadAdminBusinesses)};$("adminReportsTab").onclick=()=>{setAdminTab("adminReportsTab",loadAdminReviewReports)};$("adminCouponsTab").onclick=()=>{setAdminTab("adminCouponsTab",loadAdminCoupons)};$("adminUsersTab").onclick=()=>{setAdminTab("adminUsersTab",loadAdminUsers)};$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()}));
 sb.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){showPasswordRecoveryForm();return}Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites();if(currentPage==="settings")renderSettings();if(currentPage==="history")renderHistory();if(currentPage==="reels")renderReels();if(currentPage==="stamps")loadStamps()})});
 (async()=>{renderCategories();await refreshUser();await loadAds()})();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker registration failed",err)))}
 </script>
 </body></html>
