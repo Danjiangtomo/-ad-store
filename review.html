@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f6fb">
+<title>企業申請の審査 | 広告ストア</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;background:#f5f6fb;color:#202333;margin:0;padding:20px}.box{max-width:620px;margin:5vh auto;background:#fff;padding:26px;border-radius:18px;box-shadow:0 8px 30px #20233312}h1{font-size:22px;margin:8px 0 12px}.muted{color:#667085;line-height:1.7}.item{padding:13px 0;border-bottom:1px solid #eee}.label{font-size:12px;color:#667085;margin-bottom:5px}.value{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}button{border:0;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}.yes{background:#315cdb;color:white}.no{background:#fff0f0;color:#b42318}button:disabled{opacity:.5}#msg{margin-top:16px;padding:12px;border-radius:9px;background:#f2f4f7;line-height:1.6}
+</style>
+</head>
+<body>
+<main class="box">
+<p class="muted">AD STORE / 運営者向け</p>
+<h1>企業・広告主の利用申請</h1>
+<p class="muted">申請内容を確認して、承認または却下を選択してください。</p>
+<div id="details">申請情報を確認しています…</div>
+<div class="actions" id="actions" hidden><button class="yes" id="approve">承認する</button><button class="no" id="reject">却下する</button></div>
+<div id="msg" role="status">読み込み中です。</div>
+</main>
+<script>
+const API="https://dkznwhuxqmnhaenvsetb.supabase.co/functions/v1/business-review";
+const token=new URLSearchParams(location.search).get("token")||"";
+const msg=document.getElementById("msg"),details=document.getElementById("details"),actions=document.getElementById("actions");
+async function call(action,decision){
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,token,decision})});
+ let j={};try{j=await r.json()}catch(_){}
+ if(!r.ok)throw new Error(j.error||"処理に失敗しました（HTTP "+r.status+"）");
+ return j;
+}
+function row(label,value){
+ const item=document.createElement("div");item.className="item";
+ const l=document.createElement("div");l.className="label";l.textContent=label;
+ const v=document.createElement("div");v.className="value";v.textContent=value??"—";
+ item.append(l,v);return item;
+}
+async function load(){
+ if(!token){details.textContent="審査リンクがありません。メールのリンクから開いてください。";msg.textContent="審査トークンが見つかりません。";return;}
+ try{
+  const d=await call("inspect");
+  const a=d.application;
+  details.replaceChildren(row("企業名",a.company_name),row("担当者",a.representative_name),row("公式サイト",a.website_url),row("事業内容・申請理由",a.details),row("申請日時",new Date(a.created_at).toLocaleString("ja-JP")),row("現在の状態",a.status));
+  if(a.status==="pending"){actions.hidden=false;msg.textContent="内容を確認し、審査結果を選択してください。";}
+  else{msg.textContent="この申請はすでに審査済みです。";}
+ }catch(e){details.textContent="申請情報を表示できません。";msg.textContent=e.message;}
+}
+async function decide(decision){
+ if(!confirm(decision==="approved"?"この企業申請を承認しますか？":"この企業申請を却下しますか？"))return;
+ document.querySelectorAll("button").forEach(b=>b.disabled=true);
+ try{
+  await call("decide",decision);actions.hidden=true;
+  msg.textContent=decision==="approved"?"承認しました。申請者のアカウントに企業広告主の権限を付与しました。":"却下しました。";
+ }catch(e){msg.textContent=e.message;document.querySelectorAll("button").forEach(b=>b.disabled=false);}
+}
+document.getElementById("approve").onclick=()=>decide("approved");
+document.getElementById("reject").onclick=()=>decide("rejected");
+load();
+</script>
+</body>
+</html>
