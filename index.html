@@ -98,7 +98,45 @@ async function renderBusiness(){
 }
 async function notifyApplication(id){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+"/functions/v1/business-review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"notify",application_id:id})});let j={};try{j=await r.json()}catch{}if(!r.ok){notice("businessMsg",j.error||"通知メールを送信できませんでした。","error")}else notice("businessMsg","審査通知メールを送信しました。受信トレイをご確認ください。","success")}
 async function loadBusinessAds(){const {data}=await sb.from("ads").select("*").eq("owner_id",user.id).order("created_at",{ascending:false});$("businessAds").innerHTML=(data||[]).length?(data||[]).map(a=>'<div class="adfoot" style="padding:10px 0;border-bottom:1px solid var(--line)"><span>'+esc(a.title)+'</span><span class="tag">'+({pending:"審査待ち",approved:"公開中",rejected:"却下",paused:"停止中"}[a.status]||a.status)+'</span></div>').join(""):'<p class="muted">まだ広告は登録されていません。</p>'}
-function openAdForm(){$("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>広告を登録</h2><button class="ghost" id="adClose">✕</button></div><form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+categories.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="0"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000"></textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://"></div><div class="field"><label>画像または動画</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"></div><button class="primary" style="width:100%">審査に提出する</button><div id="adMsg"></div></form></div></div>'; $("adClose").onclick=()=>$("modalRoot").innerHTML="";$("adBack").onclick=e=>{if(e.target.id==="adBack")$("modalRoot").innerHTML=""};$("adForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;let media_url=null,media_type=null;const file=$("adMedia").files[0];if(file){if(file.size>25*1024*1024){notice("adMsg","ファイルは25MB以下にしてください。","error");btn.disabled=false;return}media_type=file.type.startsWith("video/")?"video":"image";const path=user.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const up=await sb.storage.from("ad-media").upload(path,file,{contentType:file.type,upsert:false});if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl}const {error}=await sb.from("ads").insert({owner_id:user.id,title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"});btn.disabled=false;if(error){notice("adMsg","広告を登録できませんでした: "+error.message,"error");return}$("modalRoot").innerHTML="";await loadBusinessAds();notice("businessMsg","広告を審査に提出しました。承認されると公開されます。","success")}}
+function openAdForm(){
+ $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>広告を登録</h2><button class="ghost" id="adClose">✕</button></div><form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+categories.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="0"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000"></textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://"></div><div class="field"><label>画像または動画</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"><div id="adMediaPreview" class="notice">画像・動画はまだ選択されていません。</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">審査に提出する</button><div id="adMsg"></div></form></div></div>';
+ $("adClose").onclick=()=>$("modalRoot").innerHTML="";
+ $("adBack").onclick=e=>{if(e.target.id==="adBack")$("modalRoot").innerHTML=""};
+ let previewUrl=null;
+ $("adMedia").onchange=()=>{
+  const file=$("adMedia").files[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+  if(!file){preview.textContent="画像・動画はまだ選択されていません。";remove.disabled=true;return}
+  previewUrl=URL.createObjectURL(file);
+  preview.innerHTML=file.type.startsWith("video/")?'<video controls playsinline style="max-width:100%;max-height:220px;border-radius:10px"></video>':'<img alt="選択した画像のプレビュー" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:10px">';
+  const media=preview.querySelector("img,video");media.src=previewUrl;
+  remove.disabled=false;
+ };
+ $("removeAdMedia").onclick=()=>{
+  $("adMedia").value="";
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+  $("adMediaPreview").textContent="画像・動画は選択されていません。";
+  $("removeAdMedia").disabled=true;
+ };
+ $("adForm").onsubmit=async e=>{
+  e.preventDefault();const btn=e.target.querySelector('button.primary');btn.disabled=true;
+  let media_url=null,media_type=null;const file=$("adMedia").files[0];
+  if(file){
+   if(file.size>25*1024*1024){notice("adMsg","ファイルは25MB以下にしてください。","error");btn.disabled=false;return}
+   media_type=file.type.startsWith("video/")?"video":"image";
+   const path=user.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   const up=await sb.storage.from("ad-media").upload(path,file,{contentType:file.type,upsert:false});
+   if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}
+   media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
+  }
+  const {error}=await sb.from("ads").insert({owner_id:user.id,title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"});
+  btn.disabled=false;
+  if(error){notice("adMsg","広告を登録できませんでした: "+error.message,"error");return}
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  $("modalRoot").innerHTML="";await loadBusinessAds();
+  notice("businessMsg","広告を審査に提出しました。現在の状態は「審査待ち」です。承認されると公開されます。","success");
+ };
+}
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
 $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}=await sb.rpc("claim_daily_stamp");if(error){notice("stampMsg","スタンプを受け取れませんでした。","error");return}notice("stampMsg","今日のスタンプを受け取りました！","success");loadStamps()};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()}));
