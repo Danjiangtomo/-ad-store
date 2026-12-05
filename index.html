@@ -30,7 +30,7 @@
 <section id="favoritesPage" class="hidden"><div class="sectionhead"><h2>お気に入り</h2></div><div id="favoriteGrid" class="grid"></div></section>
 <section id="stampsPage" class="hidden"><div class="sectionhead"><h2>ログインスタンプ</h2></div><div class="panel"><p class="muted">毎日ログインしてスタンプを集めよう。</p><div class="stats"><div class="stat"><span class="muted">獲得スタンプ</span><strong id="stampCount">—</strong></div><div class="stat"><span class="muted">次の特典まで</span><strong id="stampNext">—</strong></div><div class="stat"><span class="muted">特典</span><strong>クーポン</strong></div></div><div class="notice">スタンプは1日1回受け取れます。特典交換機能は今後追加予定です。</div><button class="primary" id="claimStamp">今日のスタンプを受け取る</button><div id="stampMsg"></div></div></section>
 <section id="businessPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">FOR BUSINESS</div><h2>企業・広告主の方へ</h2></div></div><div id="businessContent"></div></section>
-<section id="adminPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">ADMINISTRATION</div><h2>広告掲載審査</h2></div><button class="secondary small" id="reloadAdminAds">再読み込み</button></div><div id="adminContent"></div></section>
+<section id="adminPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">ADMINISTRATION</div><h2>運営者審査</h2></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px"><button class="primary small" id="adminAdsTab">広告掲載審査</button><button class="secondary small" id="adminBusinessesTab">企業利用審査</button><button class="secondary small" id="reloadAdminAds">再読み込み</button></div><div id="adminContent"></div></section>
 </main>
 <div class="footer">AD STORE · 広告を「探す」体験を、もっと便利に。</div>
 <div id="modalRoot"></div>
@@ -45,6 +45,18 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function showPage(page){if(page==="admin"&&profile?.role!=="admin"){page="home"}currentPage=page;["home","favorites","stamps","business","admin"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="favorites")renderFavorites();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="admin")loadAdminAds()}
+async function loadAdminBusinesses(){
+ const root=$("adminContent");if(!root)return;
+ if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
+ root.innerHTML='<p class="muted">企業利用申請を読み込み中…</p>';
+ const {data,error}=await sb.from("business_applications").select("id,user_id,company_name,representative_name,website_url,details,status,created_at").eq("status","pending").order("created_at",{ascending:true});
+ if(error){root.innerHTML='<div class="notice error">申請一覧を取得できませんでした: '+esc(error.message)+'</div>';return}
+ if(!data?.length){root.innerHTML='<div class="empty">現在、審査待ちの企業利用申請はありません。</div>';return}
+ root.innerHTML=data.map(a=>'<article class="panel" style="margin:14px 0"><h3>'+esc(a.company_name)+'</h3><p><b>担当者：</b>'+esc(a.representative_name)+'</p><p><b>公式サイト：</b>'+(a.website_url?'<a href="'+esc(a.website_url)+'" target="_blank" rel="noopener">'+esc(a.website_url)+'</a>':'未入力')+'</p><p style="white-space:pre-wrap"><b>申請内容：</b><br>'+esc(a.details||"未入力")+'</p><p class="muted" style="font-size:12px">申請日時：'+new Date(a.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" data-business-approve="'+a.id+'">承認する</button><button class="danger" data-business-reject="'+a.id+'">却下する</button></div></article>').join("");
+ const decide=async(id,decision,button)=>{const label=decision==="approved"?"承認":"却下";if(!confirm("この企業利用申請を"+label+"しますか？"))return;button.disabled=true;const result=await sb.functions.invoke("business-review",{body:{action:"admin_business_decide",application_id:id,decision}});button.disabled=false;if(result.error||result.data?.error){notice("adminContent","審査に失敗しました: "+(result.data?.error||result.error.message),"error");return}if(!result.data.emailSent){notice("adminContent",label+"結果は保存されましたが、メール送信に失敗しました: "+(result.data.emailError||"不明なエラー"),"error")}else{notice("adminContent",label+"しました。申請者へ結果メールを送信しました。","success")}await loadAdminBusinesses()};
+ root.querySelectorAll("[data-business-approve]").forEach(b=>b.onclick=()=>decide(b.dataset.businessApprove,"approved",b));
+ root.querySelectorAll("[data-business-reject]").forEach(b=>b.onclick=()=>decide(b.dataset.businessReject,"rejected",b));
+}
 async function loadAdminAds(){
  const root=$("adminContent");if(!root)return;
  if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">この画面を利用する権限がありません。</div>';return}
@@ -179,7 +191,7 @@ function openAdForm(){
 }
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
 $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}=await sb.rpc("claim_daily_stamp");if(error){notice("stampMsg","スタンプを受け取れませんでした。","error");return}notice("stampMsg","今日のスタンプを受け取りました！","success");loadStamps()};
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("reloadAdminAds").onclick=loadAdminAds;$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()}));
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{ $("adminAdsTab").className="primary small";$("adminBusinessesTab").className="secondary small";loadAdminAds()};$("adminBusinessesTab").onclick=()=>{$("adminBusinessesTab").className="primary small";$("adminAdsTab").className="secondary small";loadAdminBusinesses()};$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()}));
 sb.auth.onAuthStateChange(()=>{Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites()})});
 (async()=>{renderCategories();await refreshUser();await loadAds()})();
 </script>
