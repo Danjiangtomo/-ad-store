@@ -97,7 +97,17 @@ async function renderBusiness(){
  };
 }
 async function notifyApplication(id){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+"/functions/v1/business-review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"notify",application_id:id})});let j={};try{j=await r.json()}catch{}if(!r.ok){notice("businessMsg",j.error||"通知メールを送信できませんでした。","error")}else notice("businessMsg","審査通知メールを送信しました。受信トレイをご確認ください。","success")}
-async function loadBusinessAds(){const {data}=await sb.from("ads").select("*").eq("owner_id",user.id).order("created_at",{ascending:false});$("businessAds").innerHTML=(data||[]).length?(data||[]).map(a=>'<div class="adfoot" style="padding:10px 0;border-bottom:1px solid var(--line)"><span>'+esc(a.title)+'</span><span class="tag">'+({pending:"審査待ち",approved:"公開中",rejected:"却下",paused:"停止中"}[a.status]||a.status)+'</span></div>').join(""):'<p class="muted">まだ広告は登録されていません。</p>'}
+async function loadBusinessAds(){
+ const {data,error}=await sb.from("ads").select("*").eq("owner_id",user.id).order("created_at",{ascending:false});
+ const root=$("businessAds");if(!root)return;
+ if(error){root.innerHTML='<p class="notice error">広告の審査状況を取得できませんでした。再読み込みしてください。</p>';return}
+ root.innerHTML='<h4>広告掲載の審査状況</h4><p class="muted">ここに表示されるのは広告そのものの審査結果です。企業利用申請の審査とは別です。</p>'+
+ ((data||[]).length?(data||[]).map(a=>{
+  const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中"}[a.status]||"状態："+a.status;
+  const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直してください。":a.status==="paused"?"この広告は現在停止されています。":"";
+  return '<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div></div><span class="tag">'+state+'</span></div>';
+ }).join(""):'<p class="muted">まだ広告は登録されていません。</p>'));
+}
 function openAdForm(){
  $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>広告を登録</h2><button class="ghost" id="adClose">✕</button></div><form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+categories.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="0"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000"></textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://"></div><div class="field"><label>画像または動画</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"><div id="adMediaPreview" class="notice">画像・動画はまだ選択されていません。</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">審査に提出する</button><div id="adMsg"></div></form></div></div>';
  $("adClose").onclick=()=>$("modalRoot").innerHTML="";
@@ -134,7 +144,7 @@ function openAdForm(){
   if(error){notice("adMsg","広告を登録できませんでした: "+error.message,"error");return}
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   $("modalRoot").innerHTML="";await loadBusinessAds();
-  notice("businessMsg","広告を審査に提出しました。現在の状態は「審査待ち」です。承認されると公開されます。","success");
+  notice("businessMsg","広告掲載を申請しました。現在は「広告審査中」です。企業利用申請の審査結果メールとは別の審査です。","success");
  };
 }
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
