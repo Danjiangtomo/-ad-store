@@ -103,10 +103,20 @@ async function loadBusinessAds(){
  if(error){root.innerHTML='<p class="notice error">広告の審査状況を取得できませんでした。再読み込みしてください。</p>';return}
  root.innerHTML='<h4>広告掲載の審査状況</h4><p class="muted">ここに表示されるのは広告そのものの審査結果です。企業利用申請の審査とは別です。</p>'+
  ((data||[]).length?(data||[]).map(a=>{
-  const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中"}[a.status]||"状態："+a.status;
-  const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直してください。":a.status==="paused"?"この広告は現在停止されています。":"";
-  return '<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div></div><span class="tag">'+state+'</span></div>';
+  const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中",cancelled:"申請取り消し済み"}[a.status]||"状態："+a.status;
+  const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直してください。":a.status==="paused"?"この広告は現在停止されています。":a.status==="cancelled"?"企業側が掲載申請を取り消しました。":"";
+  const cancel=a.status==="pending"?'<button class="danger small" data-cancel-ad="'+a.id+'">申請を取り消す</button>':"";
+  return '<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">'+state+'</span>'+cancel+'</div></div>';
  }).join(""):'<p class="muted">まだ広告は登録されていません。</p>');
+ root.querySelectorAll("[data-cancel-ad]").forEach(button=>button.onclick=async()=>{
+  const id=button.dataset.cancelAd;
+  if(!confirm("この広告掲載申請を取り消しますか？取り消した申請は再開できません。必要な場合は新しく広告を登録してください。"))return;
+  button.disabled=true;
+  const {data,error}=await sb.from("ads").update({status:"cancelled"}).eq("id",id).eq("owner_id",user.id).eq("status","pending").select("id").maybeSingle();
+  if(error||!data){button.disabled=false;notice("businessMsg",error?"申請を取り消せませんでした: "+error.message:"この申請はすでに審査済みか、取り消されています。","error");await loadBusinessAds();return}
+  notice("businessMsg","広告掲載申請を取り消しました。","success");
+  await loadBusinessAds();
+ });
 }
 function openAdForm(){
  $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>広告を登録</h2><button class="ghost" id="adClose">✕</button></div><form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+categories.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="0"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000"></textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://"></div><div class="field"><label>画像または動画</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"><div id="adMediaPreview" class="notice">画像・動画はまだ選択されていません。</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">審査に提出する</button><div id="adMsg"></div></form></div></div>';
