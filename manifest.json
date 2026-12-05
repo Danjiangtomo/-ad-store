@@ -1,0 +1,18 @@
+{
+  "name": "AD STORE | 広告ストア",
+  "short_name": "AD STORE",
+  "description": "商品やサービスの広告を探せるストア",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#f7f8fc",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
