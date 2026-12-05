@@ -105,9 +105,16 @@ async function loadBusinessAds(){
  ((data||[]).length?(data||[]).map(a=>{
   const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中",cancelled:"申請取り消し済み"}[a.status]||"状態："+a.status;
   const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直してください。":a.status==="paused"?"この広告は現在停止されています。":a.status==="cancelled"?"企業側が掲載申請を取り消しました。":"";
-  const cancel=a.status==="pending"?'<button class="danger small" data-cancel-ad="'+a.id+'">申請を取り消す</button>':"";
+  const cancel=a.status==="pending"?'<button class="secondary small" data-resend-ad="'+a.id+'">受付メールを再送</button><button class="danger small" data-cancel-ad="'+a.id+'">申請を取り消す</button>':"";
   return '<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">'+state+'</span>'+cancel+'</div></div>';
  }).join(""):'<p class="muted">まだ広告は登録されていません。</p>');
+ root.querySelectorAll("[data-resend-ad]").forEach(button=>button.onclick=async()=>{
+  button.disabled=true;
+  const result=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:button.dataset.resendAd}});
+  button.disabled=false;
+  if(result.error||result.data?.error){notice("businessMsg","メールを送信できませんでした: "+(result.data?.error||result.error.message),"error");return}
+  notice("businessMsg","広告申請の受付メールを再送しました。","success");
+ });
  root.querySelectorAll("[data-cancel-ad]").forEach(button=>button.onclick=async()=>{
   const id=button.dataset.cancelAd;
   if(!confirm("この広告掲載申請を取り消しますか？取り消した申請は再開できません。必要な場合は新しく広告を登録してください。"))return;
