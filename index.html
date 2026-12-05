@@ -170,54 +170,54 @@ async function loadBusinessAds(){
  const {data,error}=await sb.from("ads").select("*").eq("owner_id",user.id).order("created_at",{ascending:false});
  const root=$("businessAds");if(!root)return;
  if(error){root.innerHTML='<p class="notice error">広告の審査状況を取得できませんでした。再読み込みしてください。</p>';return}
+ businessAdsCache=data||[];
  root.innerHTML='<div class="help-line"><h4 style="margin:0">広告掲載の審査状況</h4><button type="button" class="secondary small help-toggle" aria-label="広告掲載の審査状況の説明" aria-expanded="false" data-help="adStatusHelp">?</button></div><p id="adStatusHelp" class="muted help-text hidden">ここに表示されるのは広告そのものの審査結果です。企業利用申請の審査とは別です。</p>'+
- ((data||[]).length?(data||[]).map(a=>{
-  const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中",cancelled:"申請取り消し済み"}[a.status]||"状態："+a.status;
-  const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直してください。":a.status==="paused"?"この広告は現在停止されています。":a.status==="cancelled"?"企業側が掲載申請を取り消しました。":"";
-  const cancel=a.status==="pending"?'<button class="secondary small" data-resend-ad="'+a.id+'">受付メールを再送</button><button class="danger small" data-cancel-ad="'+a.id+'">申請を取り消す</button>':a.status==="approved"?'<button class="danger small" data-cancel-ad="'+a.id+'">掲載を取り下げる</button>':"";
-  return '<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">'+state+'</span>'+cancel+'</div></div>';
+ (businessAdsCache.length?businessAdsCache.map(a=>{
+  const state={pending:"広告審査中",approved:"掲載中",rejected:"広告掲載却下",paused:"掲載停止中",cancelled:"取り消し済み"}[a.status]||"状態："+a.status;
+  const detail=a.status==="pending"?"運営者が広告内容を確認しています。":a.status==="approved"?"この広告はストアに掲載されています。":a.status==="rejected"?"この広告は掲載が認められませんでした。内容を見直して編集・再申請できます。":a.status==="paused"?"この広告は現在停止されています。":a.status==="cancelled"?"この広告は取り下げられています。":"";
+  const edit=["pending","approved","rejected"].includes(a.status)?'<button class="secondary small" data-edit-ad="'+a.id+'">編集</button>':"";
+  const cancel=["pending","approved","rejected"].includes(a.status)?'<button class="danger small" data-cancel-ad="'+a.id+'">'+(a.status==="approved"?"掲載を取り下げる":"申請を取り消す")+'</button>':"";
+  const stats='<div class="stats-mini">閲覧 '+Number(a.views||0).toLocaleString("ja-JP")+' 回 ・ クリック '+Number(a.clicks||0).toLocaleString("ja-JP")+' 回</div>';
+  return '<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div>'+stats+'</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">'+state+'</span>'+edit+cancel+'</div></div></div>';
  }).join(""):'<p class="muted">まだ広告は登録されていません。</p>');
  root.querySelectorAll("[data-help]").forEach(button=>button.onclick=()=>{const target=$(button.dataset.help);const opening=target.classList.contains("hidden");target.classList.toggle("hidden");button.setAttribute("aria-expanded",String(opening))});
- root.querySelectorAll("[data-resend-ad]").forEach(button=>button.onclick=async()=>{
-  button.disabled=true;
-  const result=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:button.dataset.resendAd}});
-  button.disabled=false;
-  if(result.error||result.data?.error){notice("businessMsg","メールを送信できませんでした: "+(result.data?.error||result.error.message),"error");return}
-  notice("businessMsg","広告申請の受付メールを再送しました。","success");
- });
+ root.querySelectorAll("[data-edit-ad]").forEach(button=>button.onclick=()=>openAdForm(button.dataset.editAd));
  root.querySelectorAll("[data-cancel-ad]").forEach(button=>button.onclick=async()=>{
   const id=button.dataset.cancelAd;
-  const current=data.find(x=>x.id===id);const isLive=current?.status==="approved";if(!confirm(isLive?"この広告をストアから取り下げますか？取り下げ後は利用者に表示されなくなります。":"この広告掲載申請を取り消しますか？"))return;
+  const current=businessAdsCache.find(x=>x.id===id);const isLive=current?.status==="approved";if(!confirm(isLive?"この広告をストアから取り下げますか？取り下げ後は利用者に表示されなくなります。":"この広告掲載申請を取り消しますか？"))return;
   button.disabled=true;
-  const {data,error}=await sb.from("ads").update({status:"cancelled"}).eq("id",id).eq("owner_id",user.id).in("status",["pending","approved"]).select("id").maybeSingle();
-  if(error||!data){button.disabled=false;notice("businessMsg",error?"申請を取り消せませんでした: "+error.message:"この申請はすでに審査済みか、取り消されています。","error");await loadBusinessAds();return}
-  notice("businessMsg","広告掲載申請を取り消しました。","success");
+  const {data:updated,error:updateError}=await sb.from("ads").update({status:"cancelled"}).eq("id",id).eq("owner_id",user.id).in("status",["pending","approved","rejected"]).select("id").maybeSingle();
+  if(updateError||!updated){button.disabled=false;notice("businessMsg",updateError?"申請を取り消せませんでした: "+updateError.message:"この広告はすでに審査済みか、取り消されています。","error");await loadBusinessAds();return}
+  notice("businessMsg","広告を取り下げました。","success");
   await loadBusinessAds();
  });
 }
-function openAdForm(){
- $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>広告を登録</h2><button class="ghost" id="adClose">✕</button></div><form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+categories.slice(1).map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="0"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000"></textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://"></div><div class="field"><label>画像または動画</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"><div id="adMediaPreview" class="notice">画像・動画はまだ選択されていません。</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">審査に提出する</button><div id="adMsg"></div></form></div></div>';
+function openAdForm(editId=null){
+ const editing=editId?businessAdsCache.find(a=>a.id===editId):null;
+ if(editId&&!editing){notice("businessMsg","編集する広告が見つかりません。","error");return}
+ if(editing?.status==="cancelled"||editing?.status==="paused"){notice("businessMsg","この広告は編集できない状態です。","error");return}
+ const options=categories.slice(1).map(cat=>'<option value="'+esc(cat)+'" '+(editing?.category===cat?"selected":"")+'>'+esc(cat)+'</option>').join("");
+ $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>'+(editing?'広告情報を編集':'広告を登録')+'</h2><button class="ghost" id="adClose">✕</button></div>'+(editing?.status==="approved"?'<div class="notice">編集内容を送信すると、現在の広告はいったん非公開になり、再審査後に再掲載されます。</div>':'')+'<form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required value="'+esc(editing?.title||"")+'"></div><div class="field"><label>企業名 *</label><input id="adCompany" maxlength="120" required value="'+esc(editing?.company_name||"")+'"></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+options+'</select></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="'+Number(editing?.price||0)+'"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000">'+esc(editing?.description||"")+'</textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://" value="'+esc(editing?.target_url||"")+'"></div><div class="field"><label>画像または動画（変更する場合のみ選択）</label><input id="adMedia" type="file" accept="image/*,video/mp4,video/webm"><div id="adMediaPreview" class="notice">'+(editing?.media_url?'現在のメディアを使用します。新しいファイルを選ぶと差し替えます。':'画像・動画はまだ選択されていません。')+'</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">'+(editing?'変更を保存して再審査へ':'審査に提出する')+'</button><div id="adMsg"></div></form></div></div>';
  $("adClose").onclick=()=>$("modalRoot").innerHTML="";
  $("adBack").onclick=e=>{if(e.target.id==="adBack")$("modalRoot").innerHTML=""};
  let previewUrl=null;
  $("adMedia").onchange=()=>{
   const file=$("adMedia").files[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
-  if(!file){preview.textContent="画像・動画はまだ選択されていません。";remove.disabled=true;return}
+  if(!file){preview.textContent=editing?.media_url?"現在のメディアを使用します。":"画像・動画は選択されていません。";remove.disabled=true;return}
   previewUrl=URL.createObjectURL(file);
   preview.innerHTML=file.type.startsWith("video/")?'<video controls playsinline style="max-width:100%;max-height:220px;border-radius:10px"></video>':'<img alt="選択した画像のプレビュー" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:10px">';
-  const media=preview.querySelector("img,video");media.src=previewUrl;
-  remove.disabled=false;
+  const media=preview.querySelector("img,video");media.src=previewUrl;remove.disabled=false;
  };
  $("removeAdMedia").onclick=()=>{
   $("adMedia").value="";
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
-  $("adMediaPreview").textContent="画像・動画は選択されていません。";
+  $("adMediaPreview").textContent=editing?.media_url?"現在のメディアを使用します。":"画像・動画は選択されていません。";
   $("removeAdMedia").disabled=true;
  };
  $("adForm").onsubmit=async e=>{
-  e.preventDefault();const btn=e.target.querySelector('button.primary');btn.disabled=true;
-  let media_url=null,media_type=null;const file=$("adMedia").files[0];
+  e.preventDefault();const btn=e.target.querySelector("button.primary");btn.disabled=true;
+  let media_url=editing?.media_url||null,media_type=editing?.media_type||null;const file=$("adMedia").files[0];
   if(file){
    if(file.size>25*1024*1024){notice("adMsg","ファイルは25MB以下にしてください。","error");btn.disabled=false;return}
    media_type=file.type.startsWith("video/")?"video":"image";
@@ -226,12 +226,22 @@ function openAdForm(){
    if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}
    media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
   }
-  const {data:insertedAd,error}=await sb.from("ads").insert({owner_id:user.id,title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"}).select("id").single();
+  const payload={title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"};
+  let savedId=null,saveError=null;
+  if(editing){
+   const result=await sb.from("ads").update(payload).eq("id",editing.id).eq("owner_id",user.id).in("status",["pending","approved","rejected"]).select("id").maybeSingle();
+   savedId=result.data?.id||null;saveError=result.error||(!result.data?new Error("この広告は編集できない状態です。"):null);
+  }else{
+   const result=await sb.from("ads").insert({...payload,owner_id:user.id}).select("id").single();
+   savedId=result.data?.id||null;saveError=result.error;
+  }
   btn.disabled=false;
-  if(error){notice("adMsg","広告を登録できませんでした: "+error.message,"error");return}
+  if(saveError){notice("adMsg","広告を保存できませんでした: "+saveError.message,"error");return}
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   $("modalRoot").innerHTML="";await loadBusinessAds();
-  const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:insertedAd.id}});if(mailResult.error||mailResult.data?.error){notice("businessMsg","広告申請は保存されましたが、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message)+" 運営者への通知状況を確認してください。","error")}else{notice("businessMsg","広告掲載を申請しました。審査待ちです。申請受付メールを送信しました。","success")}
+  const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
+  if(mailResult.error||mailResult.data?.error){notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error")}
+  else{notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。申請受付メールを送信しました。","success")}
  };
 }
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
