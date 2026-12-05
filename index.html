@@ -149,12 +149,12 @@ function openAdForm(){
    if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}
    media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
   }
-  const {error}=await sb.from("ads").insert({owner_id:user.id,title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"});
+  const {data:insertedAd,error}=await sb.from("ads").insert({owner_id:user.id,title:$("adTitle").value.trim(),company_name:$("adCompany").value.trim(),category:$("adCategory").value,price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"}).select("id").single();
   btn.disabled=false;
   if(error){notice("adMsg","広告を登録できませんでした: "+error.message,"error");return}
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   $("modalRoot").innerHTML="";await loadBusinessAds();
-  notice("businessMsg","広告掲載を申請しました。現在は「広告審査中」です。企業利用申請の審査結果メールとは別の審査です。","success");
+  const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:insertedAd.id}});if(mailResult.error||mailResult.data?.error){notice("businessMsg","広告申請は保存されましたが、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message)+" 運営者への通知状況を確認してください。","error")}else{notice("businessMsg","広告掲載を申請しました。審査待ちです。申請受付メールを送信しました。","success")}
  };
 }
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
