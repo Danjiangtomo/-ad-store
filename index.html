@@ -64,7 +64,7 @@ function openAdForm(){$("modalRoot").innerHTML='<div class="modalback" id="adBac
 async function loadStamps(){if(!user){$("stampCount").textContent="ログイン必要";$("stampNext").textContent="—";$("claimStamp").disabled=true;return}$("claimStamp").disabled=false;const {data,error}=await sb.from("daily_stamps").select("stamp_date").eq("user_id",user.id);if(error){$("stampCount").textContent="—";return}const count=(data||[]).length;$("stampCount").textContent=count+"個";$("stampNext").textContent=(7-count%7)+"個";const today=new Date().toLocaleDateString("en-CA");$("claimStamp").disabled=(data||[]).some(x=>x.stamp_date===today);$("claimStamp").textContent=$("claimStamp").disabled?"今日のスタンプは受取済み":"今日のスタンプを受け取る"}
 $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}=await sb.rpc("claim_daily_stamp");if(error){notice("stampMsg","スタンプを受け取れませんでした。","error");return}notice("stampMsg","今日のスタンプを受け取りました！","success");loadStamps()};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};$("search").addEventListener("keydown",e=>{if(e.key==="Enter"){$("searchBtn").click()}});
-sb.auth.onAuthStateChange(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites()});
+sb.auth.onAuthStateChange(()=>{Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites()})});
 (async()=>{renderCategories();await refreshUser();await loadAds()})();
 </script>
 </body></html>
