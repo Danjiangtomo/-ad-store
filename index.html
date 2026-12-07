@@ -158,6 +158,7 @@ function setupCommunity(){
 }
 async function loadCommunityFeed(){
  setupCommunity();
+ if(!ads.length)await loadAds();
  await loadCommunityFollowData();
  $("communityFeed").innerHTML='<div class="empty">投稿を読み込んでいます…</div>';
  const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,hashtags,product_name,created_at").order("created_at",{ascending:false}).limit(300);
@@ -345,12 +346,12 @@ async function toggleProfileCompanyFollow(companyId){
  await loadProfileFollowSettings();if(currentPage==="community")renderCommunityFeed();
 }
 function renderProfileCompanyChoices(){
+ $("profileFollowedCompanies")?.querySelectorAll("[data-unfollow-company]").forEach(b=>b.onclick=()=>toggleProfileCompanyFollow(b.dataset.unfollowCompany));
  const root=$("profileCompanyChoices");if(!root)return;
  const q=($("profileCompanySearch")?.value||"").trim().toLowerCase();
  const rows=profileCompanyCatalog.filter(x=>!profileFollowCompanyIds.includes(x.owner_id)&&(!q||x.name.toLowerCase().includes(q))).slice(0,30);
  root.innerHTML=rows.length?'<div class="settings-list">'+rows.map(x=>'<div class="settings-option" style="justify-content:space-between"><span>'+esc(x.name)+' <small class="muted">広告 '+x.count+'件</small></span><button class="secondary small" type="button" data-follow-company="'+x.owner_id+'">フォロー</button></div>').join("")+'</div>':'<p class="muted">該当する企業はありません。</p>';
  root.querySelectorAll("[data-follow-company]").forEach(b=>b.onclick=()=>toggleProfileCompanyFollow(b.dataset.followCompany));
- $("profileFollowedCompanies")?.querySelectorAll("[data-unfollow-company]").forEach(b=>b.onclick=()=>toggleProfileCompanyFollow(b.dataset.unfollowCompany));
 }
 function renderProfileSummary(){
  const root=$("profileSummary");if(!root)return;
