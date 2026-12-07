@@ -19,6 +19,7 @@
 .sortbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.reel-feed{height:calc(100dvh - 190px);min-height:460px;max-height:920px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:18px;background:#111;overscroll-behavior:contain}.reel-item{height:calc(100dvh - 190px);min-height:460px;max-height:920px;position:relative;scroll-snap-align:start;background:#111;color:white;overflow:hidden}.reel-item video{width:100%;height:100%;object-fit:contain;background:#080808}.reel-overlay{position:absolute;left:0;right:0;bottom:0;padding:24px 18px 18px;background:linear-gradient(transparent,#000b);pointer-events:none}.reel-overlay button{pointer-events:auto}.reel-title{font-weight:900;font-size:20px;margin-bottom:6px}.reel-meta{font-size:13px;color:#eee}.reel-action{margin-top:12px}.settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.settings-option{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.stats-mini{font-size:12px;color:var(--muted);margin-top:5px}
 @media(max-width:540px){.reel-item{min-height:420px}.reel-feed{height:72vh}}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px #2024370c}.bottom-nav-item{min-width:0;border:0;background:transparent;color:#70778a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:11px;font-weight:700;white-space:nowrap}.bottom-nav-item.active{color:var(--brand)}.bottom-icon{height:25px;font-size:25px;line-height:25px;font-weight:500}.bottom-nav-item.active .bottom-icon{transform:translateY(-1px)}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.topin{min-height:58px}.wrap{padding-bottom:18px}@media(min-width:801px){.bottom-nav{max-width:620px;left:50%;right:auto;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
+.community-fab{display:none;position:fixed;right:max(20px,calc((100vw - 620px)/2 + 20px));bottom:calc(88px + env(safe-area-inset-bottom));z-index:26;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--brand),#7567f5);color:#fff;font-size:36px;line-height:1;box-shadow:0 8px 24px #303ca84a;align-items:center;justify-content:center;cursor:pointer}.community-fab:active{transform:scale(.94)}.community-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}.community-modal.hidden{display:none}.community-modal-backdrop{position:absolute;inset:0;background:#1014269c;backdrop-filter:blur(4px)}.community-modal-card{position:relative;width:min(100%,520px);max-height:min(88dvh,760px);overflow-y:auto;background:var(--surface,#fff);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0003;animation:communityPop .18s ease-out}.community-modal-head,.community-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}.community-modal-head{margin-bottom:18px}.community-modal-head h3{margin:4px 0 0;font-size:21px}.community-close{width:36px;height:36px;border:0;border-radius:50%;background:#f0f1f6;color:#333;font-size:25px;line-height:1}.community-modal-foot{margin-top:14px;flex-wrap:wrap}.community-modal-foot .primary{min-width:112px}@keyframes communityPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}.community-post{transition:transform .16s ease,box-shadow .16s ease}.community-post h3{letter-spacing:-.02em}.community-tag{border-radius:999px}@media(max-width:540px){.community-modal{align-items:flex-end;padding:8px}.community-modal-card{width:100%;max-height:90dvh;border-radius:22px 22px 14px 14px;padding:20px 17px calc(18px + env(safe-area-inset-bottom))}.community-fab{width:56px;height:56px;right:18px;bottom:calc(88px + env(safe-area-inset-bottom))}}
 .community-compose{margin-bottom:18px}.community-tools{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin:16px 0 10px}.community-sort{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}.community-post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 4px 16px #20243708}.community-post h3{margin:8px 0;font-size:18px;line-height:1.45}.community-post-body{white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}.community-meta{font-size:12px;color:var(--muted)}.community-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}.community-actions button{border:0;background:transparent;color:var(--muted);padding:5px 0;font-weight:700}.community-actions button.liked{color:var(--brand)}.community-comments{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.community-comment{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.community-comment-form{display:flex;gap:8px;margin-top:12px}.community-comment-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px}.community-tag{display:inline-flex;background:#eef0ff;color:var(--brand);padding:4px 8px;border-radius:7px;font-size:11px;font-weight:800}@media(max-width:540px){.community-tools{grid-template-columns:1fr}.community-post{padding:15px}.community-comment-form{flex-direction:column}}
 </style>
 </head>
@@ -31,14 +32,18 @@
 <main class="wrap">
 <section id="communityPage" class="hidden">
 <div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">COMMUNITY</div><h2>みんなの商品トーク</h2><p class="muted" style="margin:6px 0 0">好きな商品やサービスについて、感想や質問を投稿しよう。</p></div></div>
-<div class="panel community-compose">
- <h3 style="margin-top:0">話題を投稿する</h3>
- <div class="field"><label for="communityTitle">タイトル</label><input id="communityTitle" maxlength="140" placeholder="例：この参考書、解説が分かりやすかった！"></div>
- <div class="field"><label for="communityTopic">話題のカテゴリ</label><select id="communityTopic"></select></div>
- <div class="field"><label for="communityProduct">商品・サービス名（任意）</label><input id="communityProduct" maxlength="120" placeholder="例：商品名、メーカー名"></div>
- <div class="field"><label for="communityBody">内容</label><textarea id="communityBody" maxlength="3000" placeholder="使ってみた感想、質問、他の商品との比較などを書いてみよう。"></textarea></div>
- <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><span class="muted" id="communityLoginHint" style="font-size:12px">投稿にはログインが必要です。</span><button class="primary" id="communitySubmit">投稿する</button></div>
- <div id="communityComposeMsg"></div>
+<button class="community-fab" id="communityFab" type="button" aria-label="話題を投稿する" title="話題を投稿する">＋</button>
+<div class="community-modal hidden" id="communityComposer" role="dialog" aria-modal="true" aria-labelledby="communityComposerTitle">
+ <div class="community-modal-backdrop" id="communityComposerBackdrop"></div>
+ <div class="community-modal-card">
+  <div class="community-modal-head"><div><div class="eyebrow" style="color:var(--brand)">NEW POST</div><h3 id="communityComposerTitle">話題を投稿</h3></div><button class="community-close" id="communityComposerClose" type="button" aria-label="閉じる">×</button></div>
+  <div class="field"><label for="communityTitle">タイトル</label><input id="communityTitle" maxlength="140" placeholder="例：この参考書、解説が分かりやすかった！"></div>
+  <div class="field"><label for="communityTopic">話題のカテゴリ</label><select id="communityTopic"></select></div>
+  <div class="field"><label for="communityProduct">商品・サービス名（任意）</label><input id="communityProduct" maxlength="120" placeholder="例：商品名、メーカー名"></div>
+  <div class="field"><label for="communityBody">内容</label><textarea id="communityBody" maxlength="3000" placeholder="使ってみた感想、質問、他の商品との比較などを書いてみよう。"></textarea></div>
+  <div class="community-modal-foot"><span class="muted" id="communityLoginHint" style="font-size:12px">投稿にはログインが必要です。</span><button class="primary" id="communitySubmit">投稿する</button></div>
+  <div id="communityComposeMsg"></div>
+ </div>
 </div>
 <div class="community-tools">
  <input class="search" id="communitySearch" placeholder="投稿・商品名・キーワードを検索">
@@ -91,6 +96,11 @@ function setupCommunity(){
  $("communityLoginHint").textContent=user?"投稿できます。":"投稿にはログインが必要です。";
  $("communitySubmit").disabled=!user;
  $("communitySubmit").onclick=submitCommunityPost;
+ $("communityFab").style.display="flex";
+ $("communityFab").onclick=()=>{if(!user){openAuth();return}$("communityComposer").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>$("communityTitle").focus(),80)};
+ const closeComposer=()=>{$("communityComposer").classList.add("hidden");document.body.style.overflow=""};
+ $("communityComposerClose").onclick=closeComposer;
+ $("communityComposerBackdrop").onclick=closeComposer;
  $("communitySearch").oninput=renderCommunityFeed;
  $("communityTopicFilter").onchange=renderCommunityFeed;
  document.querySelectorAll("[data-community-sort]").forEach(b=>b.onclick=()=>{communitySortMode=b.dataset.communitySort;document.querySelectorAll("[data-community-sort]").forEach(x=>x.className=(x===b?"secondary":"ghost")+" small");renderCommunityFeed()});
@@ -142,7 +152,7 @@ async function submitCommunityPost(){
  button.disabled=false;
  if(error){notice("communityComposeMsg","投稿できませんでした: "+error.message,"error");return}
  $("communityTitle").value="";$("communityBody").value="";$("communityProduct").value="";
- notice("communityComposeMsg","投稿しました。","success");await loadCommunityFeed();
+ notice("communityComposeMsg","投稿しました。","success");$("communityComposer").classList.add("hidden");document.body.style.overflow="";await loadCommunityFeed();
 }
 async function toggleCommunityLike(postId){
  if(!user){openAuth();return}
