@@ -274,7 +274,7 @@ async function loadCommunityFollowData(){
 function renderCommunityFeed(){
  const root=$("communityFeed");if(!root)return;
  const q=($("communitySearch")?.value||"").trim().toLowerCase();
- if(communitySortMode==="product"||communitySortMode==="company"){
+ if(user&&(communitySortMode==="product"||communitySortMode==="company")){
   if(!user){$("communityCount").textContent="0件";root.innerHTML='<div class="empty">商品や企業をフォローするにはログインしてください。</div>';return}
   let adList=[];
   if(communitySortMode==="product"){
