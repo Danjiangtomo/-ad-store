@@ -304,7 +304,7 @@ function renderCommunityFeed(){
  root.querySelectorAll("[data-community-like]").forEach(b=>b.onclick=()=>toggleCommunityLike(b.dataset.communityLike));
  root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openAd(b.dataset.open));
  root.querySelectorAll("[data-community-comments]").forEach(b=>b.onclick=()=>{const id=b.dataset.communityComments;communityExpanded.has(id)?communityExpanded.delete(id):communityExpanded.add(id);renderCommunityFeed()});
- root.querySelectorAll("[data-community-comment-form]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!user){openAuth();return}const input=f.querySelector("input"),button=f.querySelector("button");button.disabled=true;const {error}=await sb.from("community_comments").insert({post_id:f.dataset.communityCommentForm,user_id:user.id,body:input.value.trim()});if(error){button.disabled=false;alert("コメントを送信できませんでした: "+error.message);return}await loadCommunityFeed();communityExpanded.add(f.dataset.communityCommentForm);renderCommunityFeed()});
+ root.querySelectorAll("[data-community-comment-form]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!user){openAuth();return}const input=f.querySelector("input"),button=f.querySelector("button");button.disabled=true;if(profile?.community_suspended){alert("このアカウントはコミュニティ機能の利用が制限されています。");return}const {error}=await sb.from("community_comments").insert({post_id:f.dataset.communityCommentForm,user_id:user.id,body:input.value.trim()});if(error){button.disabled=false;alert("コメントを送信できませんでした: "+error.message);return}await loadCommunityFeed();communityExpanded.add(f.dataset.communityCommentForm);renderCommunityFeed()});
  root.querySelectorAll("[data-community-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("この投稿を削除しますか？"))return;const {error}=await sb.from("community_posts").delete().eq("id",b.dataset.communityDelete).eq("user_id",user.id);if(error){alert("削除できませんでした: "+error.message);return}await loadCommunityFeed()});
  root.querySelectorAll("[data-community-report-post]").forEach(b=>b.onclick=()=>reportCommunityContent("post",b.dataset.communityReportPost));
  root.querySelectorAll("[data-community-report-comment]").forEach(b=>b.onclick=()=>reportCommunityContent("comment",b.dataset.communityReportComment));
@@ -322,6 +322,7 @@ async function reportCommunityContent(targetType,targetId){
 }
 async function submitCommunityPost(){
  if(!user){openAuth();return}
+ if(profile?.community_suspended){notice("communityComposeMsg","このアカウントはコミュニティ機能の利用が制限されています。","error");return}
  const title=$("communityTitle").value.trim(),body=$("communityBody").value.trim(),product_name=$("communityProduct").value.trim()||null,ad_id=pendingCommunityAdId;
  if(!title||!body){notice("communityComposeMsg","タイトルと内容を入力してください。","error");return}
  const button=$("communitySubmit");button.disabled=true;
@@ -519,16 +520,21 @@ async function loadAdminCommunityReports(){
  const postIds=[...new Set(reports.filter(r=>r.target_type==="post"&&r.post_id).map(r=>r.post_id))];
  const commentIds=[...new Set(reports.filter(r=>r.target_type==="comment"&&r.comment_id).map(r=>r.comment_id))];
  const [postsResult,commentsResult]=await Promise.all([
-  postIds.length?fetchAllRows(()=>sb.from("community_posts").select("id,title,body,status").in("id",postIds),300):Promise.resolve({data:[],error:null}),
-  commentIds.length?fetchAllRows(()=>sb.from("community_comments").select("id,post_id,body,status").in("id",commentIds),300):Promise.resolve({data:[],error:null})
+  postIds.length?fetchAllRows(()=>sb.from("community_posts").select("id,user_id,title,body,status").in("id",postIds),300):Promise.resolve({data:[],error:null}),
+  commentIds.length?fetchAllRows(()=>sb.from("community_comments").select("id,user_id,post_id,body,status").in("id",commentIds),300):Promise.resolve({data:[],error:null})
  ]);
  if(postsResult.error||commentsResult.error){root.innerHTML='<div class="notice error">通報対象を取得できませんでした。</div>';return}
  const posts=new Map((postsResult.data||[]).map(x=>[x.id,x])),comments=new Map((commentsResult.data||[]).map(x=>[x.id,x]));
+ const authorIds=[...new Set([...posts.values(),...comments.values()].map(x=>x.user_id).filter(Boolean))];
+ const statesResult=authorIds.length?await sb.rpc("admin_list_community_suspensions",{p_user_ids:authorIds}):{data:[],error:null};
+ if(statesResult.error){root.innerHTML='<div class="notice error">利用者の制限状態を取得できませんでした: '+esc(statesResult.error.message)+'</div>';return}
+ const states=new Map((statesResult.data||[]).map(x=>[x.id,x]));
  root.innerHTML=reports.map(r=>{
   const target=r.target_type==="post"?posts.get(r.post_id):comments.get(r.comment_id);
   const content=target?(r.target_type==="post"?target.title+"\n"+target.body:target.body):"対象の投稿・コメントは削除済みです。";
-  const hidden=target?.status==="hidden";
-  return '<article class="panel" style="margin:12px 0"><p><b>'+(r.target_type==="post"?"投稿":"コメント")+'への通報</b></p><p><b>理由：</b>'+esc(r.reason)+'</p><p style="white-space:pre-wrap">'+esc(content)+'</p><p class="muted" style="font-size:12px">通報日時：'+new Date(r.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+(target&&!hidden?'<button class="danger small" data-community-hide-report="'+r.id+'" data-target-type="'+r.target_type+'" data-target-id="'+(r.target_type==="post"?r.post_id:r.comment_id)+'">対象を非表示にする</button>':'')+'<button class="secondary small" data-community-dismiss-report="'+r.id+'">通報を却下する</button></div></article>';
+  const hidden=target?.status==="hidden",ownerId=target?.user_id,state=ownerId?states.get(ownerId):null;
+  const restrictionButton=ownerId?'<button class="'+(state?.community_suspended?"secondary":"danger")+' small" data-community-suspension="'+esc(ownerId)+'" data-suspended="'+(state?.community_suspended?"true":"false")+'">'+(state?.community_suspended?"コミュニティ制限を解除":"投稿者を制限")+'</button>':"";
+  return '<article class="panel" style="margin:12px 0"><p><b>'+(r.target_type==="post"?"投稿":"コメント")+'への通報</b></p><p><b>理由：</b>'+esc(r.reason)+'</p><p style="white-space:pre-wrap">'+esc(content)+'</p><p class="muted" style="font-size:12px">通報日時：'+new Date(r.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+(target&&!hidden?'<button class="danger small" data-community-hide-report="'+r.id+'" data-target-type="'+r.target_type+'" data-target-id="'+(r.target_type==="post"?r.post_id:r.comment_id)+'">対象を非表示にする</button>':"")+restrictionButton+'<button class="secondary small" data-community-dismiss-report="'+r.id+'">通報を却下する</button></div></article>';
  }).join("");
  root.querySelectorAll("[data-community-hide-report]").forEach(b=>b.onclick=async()=>{
   if(!confirm("この投稿・コメントを非表示にしますか？"))return;
@@ -537,6 +543,13 @@ async function loadAdminCommunityReports(){
   if(hideError){alert("対象を非表示にできませんでした: "+hideError.message);return}
   const {error:reportError}=await sb.from("community_reports").update({status:"resolved"}).eq("id",b.dataset.communityHideReport);
   if(reportError){alert("対象は非表示にしましたが、通報状態を更新できませんでした: "+reportError.message);return}
+  await loadAdminCommunityReports();
+ });
+ root.querySelectorAll("[data-community-suspension]").forEach(b=>b.onclick=async()=>{
+  const next=b.dataset.suspended!=="true";
+  if(!confirm(next?"この利用者のコミュニティ投稿・コメント・いいねを制限しますか？":"この利用者のコミュニティ制限を解除しますか？"))return;
+  const {error}=await sb.rpc("admin_set_community_suspension",{p_user_id:b.dataset.communitySuspension,p_suspended:next,p_reason:next?"通報内容を確認した運営者判断":null});
+  if(error){alert("利用制限を変更できませんでした: "+error.message);return}
   await loadAdminCommunityReports();
  });
  root.querySelectorAll("[data-community-dismiss-report]").forEach(b=>b.onclick=async()=>{
@@ -558,7 +571,27 @@ async function loadAdminUsers(){
  root.innerHTML='<p class="muted">利用者一覧を読み込み中…</p>';
  const {data,error}=await sb.rpc("admin_list_profiles");
  if(error){root.innerHTML='<div class="notice error">利用者一覧を取得できませんでした: '+esc(error.message)+'</div>';return}
- root.innerHTML=data?.length?'<div class="notice">現在の利用者・企業アカウント一覧です。アカウント権限の変更機能は誤操作防止のため、まだ設けていません。</div>'+data.map(x=>'<div class="adfoot" style="padding:12px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(x.display_name||"名前未設定")+'</b><div class="muted" style="font-size:12px">'+esc(x.email||"メール非公開")+'</div><div class="muted" style="font-size:12px">登録：'+new Date(x.created_at).toLocaleDateString("ja-JP")+'</div></div><span class="tag">'+({user:"一般利用者",business:"企業・広告主",admin:"運営者"}[x.role]||esc(x.role))+'</span></div>').join(""):'<div class="empty">利用者がいません。</div>';
+ const users=data||[];
+ if(!users.length){root.innerHTML='<div class="empty">利用者がいません。</div>';return}
+ const statesResult=await sb.rpc("admin_list_community_suspensions",{p_user_ids:users.map(x=>x.id)});
+ if(statesResult.error){root.innerHTML='<div class="notice error">コミュニティ制限状態を取得できませんでした: '+esc(statesResult.error.message)+'</div>';return}
+ const states=new Map((statesResult.data||[]).map(x=>[x.id,x]));
+ root.innerHTML='<div class="notice">ここではアカウント全体ではなく、コミュニティ機能だけを制限・解除できます。企業・運営者のアカウント権限は変更しません。</div><div class="field"><label for="adminUserSearch">利用者を検索</label><input id="adminUserSearch" type="search" placeholder="表示名・メールアドレス"></div>'+users.map(x=>{
+  const state=states.get(x.id),suspended=!!state?.community_suspended;
+  return '<div class="adfoot" data-admin-user-row style="padding:12px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(x.display_name||"名前未設定")+'</b><div class="muted" style="font-size:12px">'+esc(x.email||"メール非公開")+'</div><div class="muted" style="font-size:12px">登録：'+new Date(x.created_at).toLocaleDateString("ja-JP")+'</div><div class="muted" style="font-size:12px">コミュニティ：'+(suspended?"利用制限中":"利用可能")+(state?.community_suspension_reason?" ・ "+esc(state.community_suspension_reason):"")+'</div></div><div><span class="tag">'+({user:"一般利用者",business:"企業・広告主",admin:"運営者"}[x.role]||esc(x.role))+'</span>'+(x.role!=="admin"?'<button type="button" class="'+(suspended?"secondary":"danger")+' small" data-admin-community-user="'+esc(x.id)+'" data-suspended="'+(suspended?"true":"false")+'">'+(suspended?"制限解除":"コミュニティ制限")+'</button>':"")+'</div></div>';
+ }).join("");
+ $("adminUserSearch").oninput=e=>{
+  const q=e.target.value.trim().toLowerCase();
+  root.querySelectorAll("[data-admin-user-row]").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(q)});
+ };
+ root.querySelectorAll("[data-admin-community-user]").forEach(b=>b.onclick=async()=>{
+  const next=b.dataset.suspended!=="true";
+  if(!confirm(next?"この利用者のコミュニティ機能を制限しますか？":"この利用者のコミュニティ制限を解除しますか？"))return;
+  b.disabled=true;
+  const {error:e}=await sb.rpc("admin_set_community_suspension",{p_user_id:b.dataset.adminCommunityUser,p_suspended:next,p_reason:next?"運営者によるコミュニティ利用制限":null});
+  if(e){alert("利用制限を変更できませんでした: "+e.message);b.disabled=false;return}
+  await loadAdminUsers();
+ });
 }
 
 function renderCategories(){if(!$("categories"))return;$("categories").innerHTML=categories.map(c=>'<button class="chip '+(activeCategory===c?"active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join("");document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderCategories();renderAds()})}
