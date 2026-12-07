@@ -19,6 +19,7 @@
 .sortbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.reel-feed{height:calc(100dvh - 190px);min-height:460px;max-height:920px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:18px;background:#111;overscroll-behavior:contain}.reel-item{height:calc(100dvh - 190px);min-height:460px;max-height:920px;position:relative;scroll-snap-align:start;background:#111;color:white;overflow:hidden}.reel-item video{width:100%;height:100%;object-fit:contain;background:#080808}.reel-overlay{position:absolute;left:0;right:0;bottom:0;padding:24px 18px 18px;background:linear-gradient(transparent,#000b);pointer-events:none}.reel-overlay button{pointer-events:auto}.reel-title{font-weight:900;font-size:20px;margin-bottom:6px}.reel-meta{font-size:13px;color:#eee}.reel-action{margin-top:12px}.settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.settings-option{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.stats-mini{font-size:12px;color:var(--muted);margin-top:5px}
 @media(max-width:540px){.reel-item{min-height:420px}.reel-feed{height:72vh}}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px #2024370c}.bottom-nav-item{min-width:0;border:0;background:transparent;color:#70778a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:11px;font-weight:700;white-space:nowrap}.bottom-nav-item.active{color:var(--brand)}.bottom-icon{height:25px;font-size:25px;line-height:25px;font-weight:500}.bottom-nav-item.active .bottom-icon{transform:translateY(-1px)}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.topin{min-height:58px}.wrap{padding-bottom:18px}@media(min-width:801px){.bottom-nav{max-width:620px;left:50%;right:auto;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
+.community-compose{margin-bottom:18px}.community-tools{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin:16px 0 10px}.community-sort{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}.community-post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 4px 16px #20243708}.community-post h3{margin:8px 0;font-size:18px;line-height:1.45}.community-post-body{white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}.community-meta{font-size:12px;color:var(--muted)}.community-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}.community-actions button{border:0;background:transparent;color:var(--muted);padding:5px 0;font-weight:700}.community-actions button.liked{color:var(--brand)}.community-comments{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.community-comment{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.community-comment-form{display:flex;gap:8px;margin-top:12px}.community-comment-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px}.community-tag{display:inline-flex;background:#eef0ff;color:var(--brand);padding:4px 8px;border-radius:7px;font-size:11px;font-weight:800}@media(max-width:540px){.community-tools{grid-template-columns:1fr}.community-post{padding:15px}.community-comment-form{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -28,7 +29,27 @@
 <div class="right" id="account"><button class="secondary small" id="openAuth">ログイン / 登録</button></div>
 </div></header>
 <main class="wrap">
-<section id="communityPage" class="hidden"><div class="sectionhead"><h2>コミュニティ</h2></div><div class="panel"><p class="muted">コミュニティ機能は、今後の設計に合わせて追加します。</p></div></section>
+<section id="communityPage" class="hidden">
+<div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">COMMUNITY</div><h2>みんなの商品トーク</h2><p class="muted" style="margin:6px 0 0">好きな商品やサービスについて、感想や質問を投稿しよう。</p></div></div>
+<div class="panel community-compose">
+ <h3 style="margin-top:0">話題を投稿する</h3>
+ <div class="field"><label for="communityTitle">タイトル</label><input id="communityTitle" maxlength="140" placeholder="例：この参考書、解説が分かりやすかった！"></div>
+ <div class="field"><label for="communityTopic">話題のカテゴリ</label><select id="communityTopic"></select></div>
+ <div class="field"><label for="communityProduct">商品・サービス名（任意）</label><input id="communityProduct" maxlength="120" placeholder="例：商品名、メーカー名"></div>
+ <div class="field"><label for="communityBody">内容</label><textarea id="communityBody" maxlength="3000" placeholder="使ってみた感想、質問、他の商品との比較などを書いてみよう。"></textarea></div>
+ <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><span class="muted" id="communityLoginHint" style="font-size:12px">投稿にはログインが必要です。</span><button class="primary" id="communitySubmit">投稿する</button></div>
+ <div id="communityComposeMsg"></div>
+</div>
+<div class="community-tools">
+ <input class="search" id="communitySearch" placeholder="投稿・商品名・キーワードを検索">
+ <select class="search" id="communityTopicFilter" aria-label="話題を絞り込む"></select>
+</div>
+<div class="community-sort" id="communitySort">
+ <button class="secondary small" data-community-sort="recommended">おすすめ</button><button class="ghost small" data-community-sort="newest">新着</button><button class="ghost small" data-community-sort="popular">人気</button>
+</div>
+<div class="sectionhead"><h3 style="margin:0">あなたにおすすめの話題</h3><span class="muted" id="communityCount"></span></div>
+<div id="communityFeed"><div class="empty">投稿を読み込んでいます…</div></div>
+</section>
 <section id="profilePage" class="hidden"><div class="sectionhead"><h2>プロフィール</h2></div><div class="panel"><div id="profileSummary" class="muted">ログイン状態を確認しています…</div><div class="settings-list" style="margin-top:18px"><button class="settings-option" data-open-page="favorites">♡ お気に入り</button><button class="settings-option" data-open-page="history">閲覧履歴</button><button class="settings-option" data-open-page="settings">興味・関心の設定</button><button class="settings-option" data-open-page="stamps">ログインスタンプ</button><button class="settings-option" data-open-page="business">企業・広告主</button><button class="settings-option hidden" id="profileAdminLink" data-open-page="admin">運営者管理</button></div><p class="muted" style="font-size:12px;margin-top:16px">アカウントのログイン・登録は画面上部から行えます。</p></div></section>
 <section id="homePage">
 <div class="hero"><div><div class="eyebrow">FIND WHAT YOU WANT</div><h1>広告から、<br>欲しいものに出会う。</h1><p>気になる商品やサービスを検索。<br>あなたの「探したい」が見つかる広告ストア。</p></div><div class="hero-art">✦</div></div>
@@ -61,7 +82,75 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function showPage(page){if(page==="search"){page="home";setTimeout(()=>{$("search")?.focus();$("search")?.scrollIntoView({behavior:"smooth",block:"center"})},80)}if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","profile","favorites","history","settings","stamps","business","admin"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});loader()}
-const activeBottom=["favorites","history","settings","stamps","business","admin"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
+const activeBottom=["favorites","history","settings","stamps","business","admin"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="community")loadCommunityFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
+let communityPostsCache=[],communitySortMode="recommended",communityExpanded=new Set();
+function setupCommunity(){
+ const topicOptions=categories.slice(1).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ $("communityTopic").innerHTML=topicOptions;
+ $("communityTopicFilter").innerHTML='<option value="">すべての話題</option>'+topicOptions;
+ $("communityLoginHint").textContent=user?"投稿できます。":"投稿にはログインが必要です。";
+ $("communitySubmit").disabled=!user;
+ $("communitySubmit").onclick=submitCommunityPost;
+ $("communitySearch").oninput=renderCommunityFeed;
+ $("communityTopicFilter").onchange=renderCommunityFeed;
+ document.querySelectorAll("[data-community-sort]").forEach(b=>b.onclick=()=>{communitySortMode=b.dataset.communitySort;document.querySelectorAll("[data-community-sort]").forEach(x=>x.className=(x===b?"secondary":"ghost")+" small");renderCommunityFeed()});
+}
+async function loadCommunityFeed(){
+ setupCommunity();
+ $("communityFeed").innerHTML='<div class="empty">投稿を読み込んでいます…</div>';
+ const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,product_name,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){$("communityFeed").innerHTML='<div class="notice error">投稿を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return}
+ communityPostsCache=data||[];
+ const ids=[...new Set(communityPostsCache.map(p=>p.user_id))];
+ const postIds=communityPostsCache.map(p=>p.id);
+ const [profilesResult,likesResult,commentsResult]=await Promise.all([
+  ids.length?sb.from("profiles").select("id,display_name").in("id",ids):Promise.resolve({data:[]}),
+  postIds.length?sb.from("community_post_likes").select("post_id,user_id").in("post_id",postIds):Promise.resolve({data:[]}),
+  postIds.length?sb.from("community_comments").select("id,post_id,user_id,body,created_at").in("post_id",postIds).order("created_at",{ascending:true}):Promise.resolve({data:[]})
+ ]);
+ const names=new Map((profilesResult.data||[]).map(x=>[x.id,x.display_name||"ユーザー"]));
+ const likes=likesResult.data||[],comments=commentsResult.data||[];
+ communityPostsCache=communityPostsCache.map(p=>({...p,author:names.get(p.user_id)||"ユーザー",likeCount:likes.filter(x=>x.post_id===p.id).length,liked:!!user&&likes.some(x=>x.post_id===p.id&&x.user_id===user.id),comments:comments.filter(x=>x.post_id===p.id)}));
+ const commentUserIds=[...new Set(comments.map(x=>x.user_id))];
+ const commentProfiles=commentUserIds.length?await sb.from("profiles").select("id,display_name").in("id",commentUserIds):{data:[]};
+ const commentNames=new Map((commentProfiles.data||[]).map(x=>[x.id,x.display_name||"ユーザー"]));
+ communityPostsCache.forEach(p=>p.comments.forEach(x=>x.author=commentNames.get(x.user_id)||"ユーザー"));
+ renderCommunityFeed();
+}
+function renderCommunityFeed(){
+ const root=$("communityFeed");if(!root)return;
+ const q=($("communitySearch")?.value||"").trim().toLowerCase(),topic=$("communityTopicFilter")?.value||"";
+ let rows=communityPostsCache.filter(p=>(!topic||p.topic===topic)&&(!q||[p.title,p.body,p.topic,p.product_name||""].join(" ").toLowerCase().includes(q)));
+ const interests=profile?.interests||[];
+ if(communitySortMode==="popular")rows.sort((a,b)=>b.likeCount-a.likeCount||b.comments.length-a.comments.length);
+ else if(communitySortMode==="newest")rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ else rows.sort((a,b)=>{const score=p=>(interests.includes(p.topic)?5:0)+Math.min(p.likeCount,10)*.2+Math.min(p.comments.length,10)*.3;return score(b)-score(a)||new Date(b.created_at)-new Date(a.created_at)});
+ $("communityCount").textContent=rows.length+"件";
+ if(!rows.length){root.innerHTML='<div class="empty">該当する投稿はまだありません。最初の話題を投稿してみよう。</div>';return}
+ root.innerHTML=rows.map(p=>'<article class="community-post" data-community-post="'+p.id+'"><div class="row" style="justify-content:space-between;align-items:center"><span class="community-tag">'+esc(p.topic)+'</span><span class="community-meta">'+new Date(p.created_at).toLocaleString("ja-JP")+'</span></div><div class="community-meta" style="margin-top:10px">'+esc(p.author)+'</div><h3>'+esc(p.title)+'</h3>'+(p.product_name?'<div class="community-meta">商品・サービス：'+esc(p.product_name)+'</div>':'')+'<p class="community-post-body">'+esc(p.body)+'</p><div class="community-actions"><button class="'+(p.liked?"liked":"")+'" data-community-like="'+p.id+'">'+(p.liked?"♥":"♡")+' いいね '+p.likeCount+'</button><button data-community-comments="'+p.id+'">コメント '+p.comments.length+'件</button>'+(user?.id===p.user_id?'<button data-community-delete="'+p.id+'">自分の投稿を削除</button>':'')+'</div>'+(communityExpanded.has(p.id)?'<div class="community-comments">'+(p.comments.map(x=>'<div class="community-comment"><b>'+esc(x.author)+'</b><div>'+esc(x.body)+'</div><div class="community-meta">'+new Date(x.created_at).toLocaleString("ja-JP")+'</div></div>').join("")||'<p class="muted">まだコメントはありません。</p>')+(user?'<form class="community-comment-form" data-community-comment-form="'+p.id+'"><input maxlength="1500" required placeholder="コメントを書く"><button class="primary small">送信</button></form>':'<p class="muted">コメントするにはログインしてください。</p>')+'</div>':'')+'</article>').join("");
+ root.querySelectorAll("[data-community-like]").forEach(b=>b.onclick=()=>toggleCommunityLike(b.dataset.communityLike));
+ root.querySelectorAll("[data-community-comments]").forEach(b=>b.onclick=()=>{const id=b.dataset.communityComments;communityExpanded.has(id)?communityExpanded.delete(id):communityExpanded.add(id);renderCommunityFeed()});
+ root.querySelectorAll("[data-community-comment-form]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!user){openAuth();return}const input=f.querySelector("input"),button=f.querySelector("button");button.disabled=true;const {error}=await sb.from("community_comments").insert({post_id:f.dataset.communityCommentForm,user_id:user.id,body:input.value.trim()});if(error){button.disabled=false;alert("コメントを送信できませんでした: "+error.message);return}await loadCommunityFeed();communityExpanded.add(f.dataset.communityCommentForm);renderCommunityFeed()});
+ root.querySelectorAll("[data-community-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("この投稿を削除しますか？"))return;const {error}=await sb.from("community_posts").delete().eq("id",b.dataset.communityDelete).eq("user_id",user.id);if(error){alert("削除できませんでした: "+error.message);return}await loadCommunityFeed()});
+}
+async function submitCommunityPost(){
+ if(!user){openAuth();return}
+ const title=$("communityTitle").value.trim(),body=$("communityBody").value.trim(),topic=$("communityTopic").value,product_name=$("communityProduct").value.trim()||null;
+ if(!title||!body){notice("communityComposeMsg","タイトルと内容を入力してください。","error");return}
+ const button=$("communitySubmit");button.disabled=true;
+ const {error}=await sb.from("community_posts").insert({user_id:user.id,title,body,topic,product_name});
+ button.disabled=false;
+ if(error){notice("communityComposeMsg","投稿できませんでした: "+error.message,"error");return}
+ $("communityTitle").value="";$("communityBody").value="";$("communityProduct").value="";
+ notice("communityComposeMsg","投稿しました。","success");await loadCommunityFeed();
+}
+async function toggleCommunityLike(postId){
+ if(!user){openAuth();return}
+ const row=communityPostsCache.find(x=>x.id===postId);if(!row)return;
+ if(row.liked){const {error}=await sb.from("community_post_likes").delete().eq("post_id",postId).eq("user_id",user.id);if(error){alert("いいねを取り消せませんでした: "+error.message);return}}
+ else{const {error}=await sb.from("community_post_likes").insert({post_id:postId,user_id:user.id});if(error){alert("いいねできませんでした: "+error.message);return}}
+ await loadCommunityFeed();
+}
 function renderProfileSummary(){const root=$("profileSummary");if(!root)return;root.innerHTML=user?'<div class="profileline"><div class="avatar">' + esc((user.email||"U").slice(0,1).toUpperCase()) + '</div><div><strong>'+esc(user.email||"ログイン中")+'</strong><div class="muted" style="font-size:12px">AD STORE アカウント</div></div></div>':'ログインしていません。お気に入りや履歴などを利用するには、画面上部からログインしてください。';$("profileAdminLink")?.classList.toggle("hidden",profile?.role!=="admin")}
 async function loadAdminBusinesses(){
  const root=$("adminContent");if(!root)return;
