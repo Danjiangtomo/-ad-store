@@ -247,7 +247,90 @@ async function toggleCommunityLike(postId){
  else{const {error}=await sb.from("community_post_likes").insert({post_id:postId,user_id:user.id});if(error){alert("いいねできませんでした: "+error.message);return}}
  await loadCommunityFeed();
 }
-function renderProfileSummary(){const root=$("profileSummary");if(!root)return;root.innerHTML=user?'<div class="profileline"><div class="avatar">' + esc((user.email||"U").slice(0,1).toUpperCase()) + '</div><div><strong>'+esc(user.email||"ログイン中")+'</strong><div class="muted" style="font-size:12px">AD STORE アカウント</div></div></div>':'ログインしていません。お気に入りや履歴などを利用するには、画面上部からログインしてください。';$("profileAdminLink")?.classList.toggle("hidden",profile?.role!=="admin")}
+async function loadProfileFollowSettings(){
+ const root=$("profileFollowSettings");if(!root)return;
+ if(!user){root.innerHTML='<div class="panel" style="margin-top:14px"><h3>フォロー設定</h3><p class="muted">商品ジャンルや企業をフォローするにはログインしてください。</p></div>';return}
+ root.innerHTML='<div class="empty">フォロー情報を読み込んでいます…</div>';
+ const [genresRes,companiesRes,adsRes]=await Promise.all([
+  sb.from("user_product_genre_follows").select("genre").eq("user_id",user.id).order("genre"),
+  sb.from("user_company_follows").select("company_user_id").eq("user_id",user.id),
+  sb.from("ads").select("owner_id,company_name,product_genre,category").eq("status","approved").order("created_at",{ascending:false}).limit(500)
+ ]);
+ if(genresRes.error||companiesRes.error||adsRes.error){root.innerHTML='<div class="notice error">フォロー情報を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return}
+ profileFollowGenres=(genresRes.data||[]).map(x=>x.genre);
+ profileFollowCompanyIds=(companiesRes.data||[]).map(x=>x.company_user_id);
+ const genreMap=new Map(),companyMap=new Map();
+ (adsRes.data||[]).forEach(a=>{
+  const genre=String(a.product_genre||a.category||"").trim();
+  if(genre&&!genreMap.has(genre.toLocaleLowerCase()))genreMap.set(genre.toLocaleLowerCase(),genre);
+  if(a.owner_id){
+   const old=companyMap.get(a.owner_id)||{owner_id:a.owner_id,name:a.company_name||"企業",count:0};
+   old.count++;if(a.company_name)old.name=a.company_name;companyMap.set(a.owner_id,old);
+  }
+ });
+ profileCompanyCatalog=[...companyMap.values()].sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+ renderProfileFollowSettings([...genreMap.values()]);
+}
+function renderProfileFollowSettings(genreCatalog=[]){
+ const root=$("profileFollowSettings");if(!root||!user)return;
+ const followedGenres=profileFollowGenres.map(g=>'<span class="tag" style="margin:3px">'+esc(g)+' <button type="button" data-unfollow-genre="'+esc(g)+'" aria-label="'+esc(g)+'のフォローを解除" style="border:0;background:transparent;color:inherit;font-weight:900">×</button></span>').join("")||'<p class="muted">まだ商品ジャンルをフォローしていません。</p>';
+ const suggestions=genreCatalog.filter(g=>!profileFollowGenres.some(x=>x.toLocaleLowerCase()===g.toLocaleLowerCase())).slice(0,24);
+ const companyRows=profileCompanyCatalog.length?'<div class="field"><label>企業を検索</label><input id="profileCompanySearch" placeholder="企業名で検索"></div><div id="profileCompanyChoices"></div>':'<p class="muted">現在、フォローできる掲載企業はありません。</p>';
+ root.innerHTML='<div class="panel" style="margin-top:14px"><div class="sectionhead" style="margin-top:0"><h3>フォロー設定</h3></div><p class="muted" style="font-size:13px">フォローした商品ジャンルや企業の広告は、コミュニティの「商品」「企業」タブに表示されます。</p><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>商品ジャンル</h3><p class="muted" style="font-size:12px">例：イヤホン、ゲーミングPC、ソファ、医療保険</p><div>'+followedGenres+'</div><form id="profileGenreFollowForm" class="community-comment-form"><input id="profileGenreInput" maxlength="60" required placeholder="フォローしたいジャンルを入力"><button class="primary small">フォロー</button></form><div id="profileGenreMsg"></div>'+(suggestions.length?'<div style="margin-top:14px"><span class="muted" style="font-size:12px">広告に登録されているジャンル</span><div class="community-suggestion-chips">'+suggestions.map(g=>'<button type="button" class="community-chip-button" data-follow-genre="'+esc(g)+'">＋ '+esc(g)+'</button>').join("")+'</div></div>':'')+'<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>企業</h3><p class="muted" style="font-size:12px">フォローした企業が掲載している広告をまとめて表示します。</p><div id="profileFollowedCompanies">'+renderFollowedCompanyNames()+'</div>'+companyRows+'</div>';
+ $("profileGenreFollowForm").onsubmit=async e=>{
+  e.preventDefault();const input=$("profileGenreInput"),genre=input.value.trim().replace(/^#/,"");if(!genre)return;
+  if(profileFollowGenres.some(x=>x.toLocaleLowerCase()===genre.toLocaleLowerCase())){notice("profileGenreMsg","このジャンルはすでにフォローしています。","error");return}
+  const button=e.target.querySelector("button");button.disabled=true;
+  const result=await sb.from("user_product_genre_follows").insert({user_id:user.id,genre});
+  button.disabled=false;
+  if(result.error){notice("profileGenreMsg","ジャンルをフォローできませんでした: "+result.error.message,"error");return}
+  await loadProfileFollowSettings();notice("profileGenreMsg","「"+genre+"」をフォローしました。","success");
+ };
+ root.querySelectorAll("[data-follow-genre]").forEach(b=>b.onclick=()=>addProfileGenreFollow(b.dataset.followGenre));
+ root.querySelectorAll("[data-unfollow-genre]").forEach(b=>b.onclick=()=>removeProfileGenreFollow(b.dataset.unfollowGenre));
+ const search=$("profileCompanySearch");if(search)search.oninput=renderProfileCompanyChoices;
+ renderProfileCompanyChoices();
+}
+function renderFollowedCompanyNames(){
+ if(!profileFollowCompanyIds.length)return '<p class="muted">まだ企業をフォローしていません。</p>';
+ return '<div class="community-suggestion-chips">'+profileFollowCompanyIds.map(id=>{const company=profileCompanyCatalog.find(x=>x.owner_id===id);return '<span class="tag" style="margin:3px">'+esc(company?.name||"掲載広告がない企業")+' <button type="button" data-unfollow-company="'+id+'" style="border:0;background:transparent;color:inherit;font-weight:900">×</button></span>'}).join("")+'</div>';
+}
+async function addProfileGenreFollow(genre){
+ if(!user)return;
+ if(profileFollowGenres.some(x=>x.toLocaleLowerCase()===genre.toLocaleLowerCase()))return;
+ const result=await sb.from("user_product_genre_follows").insert({user_id:user.id,genre});
+ if(result.error){alert("ジャンルをフォローできませんでした: "+result.error.message);return}
+ await loadProfileFollowSettings();
+}
+async function removeProfileGenreFollow(genre){
+ if(!user)return;
+ const result=await sb.from("user_product_genre_follows").delete().eq("user_id",user.id).eq("genre",genre);
+ if(result.error){alert("フォローを解除できませんでした: "+result.error.message);return}
+ await loadProfileFollowSettings();if(currentPage==="community")renderCommunityFeed();
+}
+async function toggleProfileCompanyFollow(companyId){
+ if(!user)return;
+ const followed=profileFollowCompanyIds.includes(companyId);
+ const result=followed
+  ?await sb.from("user_company_follows").delete().eq("user_id",user.id).eq("company_user_id",companyId)
+  :await sb.from("user_company_follows").insert({user_id:user.id,company_user_id:companyId});
+ if(result.error){alert("企業のフォローを変更できませんでした: "+result.error.message);return}
+ await loadProfileFollowSettings();if(currentPage==="community")renderCommunityFeed();
+}
+function renderProfileCompanyChoices(){
+ const root=$("profileCompanyChoices");if(!root)return;
+ const q=($("profileCompanySearch")?.value||"").trim().toLowerCase();
+ const rows=profileCompanyCatalog.filter(x=>!profileFollowCompanyIds.includes(x.owner_id)&&(!q||x.name.toLowerCase().includes(q))).slice(0,30);
+ root.innerHTML=rows.length?'<div class="settings-list">'+rows.map(x=>'<div class="settings-option" style="justify-content:space-between"><span>'+esc(x.name)+' <small class="muted">広告 '+x.count+'件</small></span><button class="secondary small" type="button" data-follow-company="'+x.owner_id+'">フォロー</button></div>').join("")+'</div>':'<p class="muted">該当する企業はありません。</p>';
+ root.querySelectorAll("[data-follow-company]").forEach(b=>b.onclick=()=>toggleProfileCompanyFollow(b.dataset.followCompany));
+ $("profileFollowedCompanies")?.querySelectorAll("[data-unfollow-company]").forEach(b=>b.onclick=()=>toggleProfileCompanyFollow(b.dataset.unfollowCompany));
+}
+function renderProfileSummary(){
+ const root=$("profileSummary");if(!root)return;
+ root.innerHTML=user?'<div class="profileline"><div class="avatar">'+esc((profile?.display_name||user.email||"U").slice(0,1).toUpperCase())+'</div><div><strong>'+esc(profile?.display_name||user.email||"ログイン中")+'</strong><div class="muted" style="font-size:12px">AD STORE アカウント</div></div></div>':'ログインしていません。お気に入りや履歴などを利用するには、画面上部からログインしてください。';
+ $("profileAdminLink")?.classList.toggle("hidden",profile?.role!=="admin");
+ loadProfileFollowSettings();
+}
 async function loadAdminBusinesses(){
  const root=$("adminContent");if(!root)return;
  if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
