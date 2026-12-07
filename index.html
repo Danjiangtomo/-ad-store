@@ -291,7 +291,7 @@ async function submitCommunityPost(){
  button.disabled=false;
  if(error){notice("communityComposeMsg","投稿できませんでした: "+error.message,"error");return}
  $("communityTitle").value="";$("communityBody").value="";$("communityProduct").value="";$("communityTagSuggestions").classList.add("hidden");
- notice("communityComposeMsg","投稿しました。","success");$("communityComposer").classList.add("hidden");document.body.style.overflow="";await loadCommunityFeed();
+ notice("communityComposeMsg","投稿しました。","success");$("communityComposer").classList.add("hidden");document.body.style.overflow="";await loadCommunityFeed();renderHomeFeed();
 }
 async function toggleCommunityLike(postId){
  if(!user){openAuth();return}
