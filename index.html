@@ -78,7 +78,7 @@
 <div class="sectionhead"><h3 style="margin:0">あなたにおすすめの話題</h3><span class="muted" id="communityCount"></span></div>
 <div id="communityFeed"><div class="empty">投稿を読み込んでいます…</div></div>
 </section>
-<section id="profilePage" class="hidden"><div class="sectionhead"><h2>プロフィール</h2></div><div class="panel"><div id="profileSummary" class="muted">ログイン状態を確認しています…</div><div class="settings-list" style="margin-top:18px"><button class="settings-option" data-open-page="favorites">♡ お気に入り</button><button class="settings-option" data-open-page="history">閲覧履歴</button><button class="settings-option" data-open-page="settings">興味・関心の設定</button><button class="settings-option" data-open-page="stamps">ログインスタンプ</button><button class="settings-option" data-open-page="business">企業・広告主</button><button class="settings-option hidden" id="profileAdminLink" data-open-page="admin">運営者管理</button></div><p class="muted" style="font-size:12px;margin-top:16px">アカウントのログイン・登録は画面上部から行えます。</p></div><div id="profileSavedAds"></div><div id="profileFollowSettings"></div></section>
+<section id="profilePage" class="hidden"><div class="sectionhead"><h2>プロフィール</h2></div><div class="panel"><div id="profileSummary" class="muted">ログイン状態を確認しています…</div><div class="settings-list" style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="settings-option" data-open-page="favorites">♡ お気に入り</button><button class="settings-option" id="profileSavedShortcut" type="button">▣ 保存した広告</button><button class="settings-option" data-open-page="history">閲覧履歴</button><button class="settings-option" data-open-page="settings">興味・関心の設定</button><button class="settings-option" data-open-page="stamps">ログインスタンプ</button><button class="settings-option" data-open-page="business">企業・広告主</button><button class="settings-option hidden" id="profileAdminLink" data-open-page="admin">運営者管理</button></div><p class="muted" style="font-size:12px;margin-top:16px">アカウントのログイン・登録は画面上部から行えます。</p></div><div id="profileSavedAds"></div><div id="profileFollowSettings"></div></section>
 <section id="homePage">
  <div class="home-feed-heading"><div><div class="eyebrow" style="color:var(--brand)">DISCOVER</div><h2>おすすめ</h2></div><span class="muted">広告とみんなの投稿</span></div>
  <div id="homeFeed" class="home-feed"><div class="empty">フィードを読み込んでいます…</div></div>
@@ -178,7 +178,7 @@ async function loadCommunityFeed(){
  const ids=[...new Set(communityPostsCache.map(p=>p.user_id))];
  const postIds=communityPostsCache.map(p=>p.id);
  const [profilesResult,likesResult,commentsResult]=await Promise.all([
-  ids.length?sb.from("profiles").select("id,display_name").in("id",ids):Promise.resolve({data:[]}),
+  ids.length?sb.from("profiles").select("id,display_name,avatar_url").in("id",ids):Promise.resolve({data:[]}),
   postIds.length?sb.from("community_post_likes").select("post_id,user_id").in("post_id",postIds):Promise.resolve({data:[]}),
   postIds.length?sb.from("community_comments").select("id,post_id,user_id,body,created_at").in("post_id",postIds).order("created_at",{ascending:true}):Promise.resolve({data:[]})
  ]);
@@ -186,7 +186,7 @@ async function loadCommunityFeed(){
  const likes=likesResult.data||[],comments=commentsResult.data||[];
  communityPostsCache=communityPostsCache.map(p=>({...p,author:names.get(p.user_id)||"ユーザー",likeCount:likes.filter(x=>x.post_id===p.id).length,liked:!!user&&likes.some(x=>x.post_id===p.id&&x.user_id===user.id),comments:comments.filter(x=>x.post_id===p.id)}));
  const commentUserIds=[...new Set(comments.map(x=>x.user_id))];
- const commentProfiles=commentUserIds.length?await sb.from("profiles").select("id,display_name").in("id",commentUserIds):{data:[]};
+ const commentProfiles=commentUserIds.length?await sb.from("profiles").select("id,display_name,avatar_url").in("id",commentUserIds):{data:[]};
  const commentNames=new Map((commentProfiles.data||[]).map(x=>[x.id,x.display_name||"ユーザー"]));
  communityPostsCache.forEach(p=>p.comments.forEach(x=>x.author=commentNames.get(x.user_id)||"ユーザー"));
  renderCommunityFeed();
@@ -396,8 +396,10 @@ function renderProfileSavedAds(){
 }
 function renderProfileSummary(){
  const root=$("profileSummary");if(!root)return;
- root.innerHTML=user?'<div class="profileline"><div class="avatar">'+esc((profile?.display_name||user.email||"U").slice(0,1).toUpperCase())+'</div><div><strong>'+esc(profile?.display_name||user.email||"ログイン中")+'</strong><div class="muted" style="font-size:12px">AD STORE アカウント</div></div></div>':'ログインしていません。お気に入りや履歴などを利用するには、画面上部からログインしてください。';
+ root.innerHTML=user?'<div class="profileline" style="align-items:center"><img id="profileAvatarPreview" src="'+esc(profile?.avatar_url||"")+'" alt="" class="avatar" style="object-fit:cover;'+(profile?.avatar_url?"":"display:none")+'"><div id="profileAvatarFallback" class="avatar" style="'+(profile?.avatar_url?"display:none":"")+'">'+esc((profile?.display_name||user.email||"U").slice(0,1).toUpperCase())+'</div><div><strong>'+esc(profile?.display_name||user.email||"ログイン中")+'</strong><div class="muted" style="font-size:12px">AD STORE アカウント</div></div></div><form id="profileIdentityForm" style="margin-top:18px"><div class="field"><label>プロフィール画像</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPEG・PNG・WebP／5MB以下</small></div><div class="field"><label>ユーザー名</label><input id="profileNameInput" maxlength="40" value="'+esc(profile?.display_name||"")+'" placeholder="表示する名前を入力" required></div><button class="primary" id="profileIdentitySave">プロフィールを保存</button><div id="profileIdentityMsg"></div></form>':'ログインしていません。プロフィールを編集するにはログインしてください。';
+ const form=$("profileIdentityForm");if(form)form.onsubmit=async e=>{e.preventDefault();const btn=$("profileIdentitySave"),msg="profileIdentityMsg";btn.disabled=true;let avatarUrl=profile?.avatar_url||null;const file=$("profileAvatarFile").files?.[0];if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){notice(msg,"画像はJPEG・PNG・WebP形式で5MB以下にしてください。","error");btn.disabled=false;return}const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=user.id+"/"+crypto.randomUUID()+"."+ext;const up=await sb.storage.from("profile-images").upload(path,file,{contentType:file.type,upsert:false});if(up.error){notice(msg,"画像をアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}avatarUrl=sb.storage.from("profile-images").getPublicUrl(path).data.publicUrl}const name=$("profileNameInput").value.trim();if(!name){notice(msg,"ユーザー名を入力してください。","error");btn.disabled=false;return}const {data,error}=await sb.from("profiles").update({display_name:name,avatar_url:avatarUrl}).eq("id",user.id).select("*").maybeSingle();btn.disabled=false;if(error||!data){notice(msg,"プロフィールを保存できませんでした: "+(error?.message||"保存結果を確認できません"),"error");return}profile=data;notice(msg,"プロフィールを保存しました。","success");renderAccount();renderProfileSummary();if(currentPage==="community")loadCommunityFeed()};
  $("profileAdminLink")?.classList.toggle("hidden",profile?.role!=="admin");
+ const shortcut=$("profileSavedShortcut");if(shortcut)shortcut.onclick=()=>{$("profileSavedAds")?.scrollIntoView({behavior:"smooth",block:"start"})};
  renderProfileSavedAds();loadProfileFollowSettings();
 }
 async function loadAdminBusinesses(){
