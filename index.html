@@ -174,7 +174,7 @@ function renderCommunityFeed(){
 }
 async function submitCommunityPost(){
  if(!user){openAuth();return}
- const title=$("communityTitle").value.trim(),body=$("communityBody").value.trim(),topic=$("communityTopic").value,product_name=$("communityProduct").value.trim()||null;
+ const title=$("communityTitle").value.trim(),body=$("communityBody").value.trim(),product_name=$("communityProduct").value.trim()||null;
  if(!title||!body){notice("communityComposeMsg","タイトルと内容を入力してください。","error");return}
  const button=$("communitySubmit");button.disabled=true;
  const hashtags=extractCommunityHashtags(title+" "+body+" "+(product_name||""));const topic=hashtags[0]||"その他";const {error}=await sb.from("community_posts").insert({user_id:user.id,title,body,topic,hashtags,product_name});
