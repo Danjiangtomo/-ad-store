@@ -178,7 +178,7 @@ async function loadCommunityFeed(){
  const ids=[...new Set(communityPostsCache.map(p=>p.user_id))];
  const postIds=communityPostsCache.map(p=>p.id);
  const [profilesResult,likesResult,commentsResult]=await Promise.all([
-  ids.length?sb.from("profiles").select("id,display_name,avatar_url").in("id",ids):Promise.resolve({data:[]}),
+  ids.length?sb.rpc("get_public_profile_cards",{p_user_ids:ids}):Promise.resolve({data:[]}),
   postIds.length?sb.from("community_post_likes").select("post_id,user_id").in("post_id",postIds):Promise.resolve({data:[]}),
   postIds.length?sb.from("community_comments").select("id,post_id,user_id,body,created_at").in("post_id",postIds).order("created_at",{ascending:true}):Promise.resolve({data:[]})
  ]);
@@ -186,7 +186,7 @@ async function loadCommunityFeed(){
  const likes=likesResult.data||[],comments=commentsResult.data||[];
  communityPostsCache=communityPostsCache.map(p=>({...p,author:names.get(p.user_id)?.name||"ユーザー",authorAvatar:names.get(p.user_id)?.avatar||null,likeCount:likes.filter(x=>x.post_id===p.id).length,liked:!!user&&likes.some(x=>x.post_id===p.id&&x.user_id===user.id),comments:comments.filter(x=>x.post_id===p.id)}));
  const commentUserIds=[...new Set(comments.map(x=>x.user_id))];
- const commentProfiles=commentUserIds.length?await sb.from("profiles").select("id,display_name,avatar_url").in("id",commentUserIds):{data:[]};
+ const commentProfiles=commentUserIds.length?await sb.rpc("get_public_profile_cards",{p_user_ids:commentUserIds}):{data:[]};
  const commentNames=new Map((commentProfiles.data||[]).map(x=>[x.id,{name:x.display_name||"ユーザー",avatar:x.avatar_url||null}]));
  communityPostsCache.forEach(p=>p.comments.forEach(x=>{x.author=commentNames.get(x.user_id)?.name||"ユーザー";x.authorAvatar=commentNames.get(x.user_id)?.avatar||null}));
  renderCommunityFeed();
