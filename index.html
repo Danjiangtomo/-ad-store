@@ -20,6 +20,7 @@
 @media(max-width:540px){.reel-item{min-height:420px}.reel-feed{height:72vh}}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px #2024370c}.bottom-nav-item{min-width:0;border:0;background:transparent;color:#70778a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:11px;font-weight:700;white-space:nowrap}.bottom-nav-item.active{color:var(--brand)}.bottom-icon{height:25px;font-size:25px;line-height:25px;font-weight:500}.bottom-nav-item.active .bottom-icon{transform:translateY(-1px)}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}.topin{min-height:58px}.wrap{padding-bottom:18px}@media(min-width:801px){.bottom-nav{max-width:620px;left:50%;right:auto;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
 .community-fab{display:none;position:fixed;right:max(20px,calc((100vw - 620px)/2 + 20px));bottom:calc(88px + env(safe-area-inset-bottom));z-index:26;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--brand),#7567f5);color:#fff;font-size:36px;line-height:1;box-shadow:0 8px 24px #303ca84a;align-items:center;justify-content:center;cursor:pointer}.community-fab:active{transform:scale(.94)}.community-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}.community-modal.hidden{display:none}.community-modal-backdrop{position:absolute;inset:0;background:#1014269c;backdrop-filter:blur(4px)}.community-modal-card{position:relative;width:min(100%,520px);max-height:min(88dvh,760px);overflow-y:auto;background:var(--surface,#fff);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0003;animation:communityPop .18s ease-out}.community-modal-head,.community-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}.community-modal-head{margin-bottom:18px}.community-modal-head h3{margin:4px 0 0;font-size:21px}.community-close{width:36px;height:36px;border:0;border-radius:50%;background:#f0f1f6;color:#333;font-size:25px;line-height:1}.community-modal-foot{margin-top:14px;flex-wrap:wrap}.community-modal-foot .primary{min-width:112px}@keyframes communityPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}.community-post{transition:transform .16s ease,box-shadow .16s ease}.community-post h3{letter-spacing:-.02em}.community-tag{border-radius:999px}@media(max-width:540px){.community-modal{align-items:flex-end;padding:8px}.community-modal-card{width:100%;max-height:90dvh;border-radius:22px 22px 14px 14px;padding:20px 17px calc(18px + env(safe-area-inset-bottom))}.community-fab{width:56px;height:56px;right:18px;bottom:calc(88px + env(safe-area-inset-bottom))}}
+.community-hashtag-note{font-size:12px;color:var(--muted);line-height:1.6;margin:-4px 0 14px}.community-hashtag-note b{color:var(--brand)}.community-tag-suggestions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.community-tag-suggestions.hidden{display:none}.community-tag-suggestion{border:1px solid var(--line);background:#f5f6ff;color:var(--brand);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px}.community-tag-suggestion span{color:var(--muted);font-weight:500;font-size:11px;margin-left:5px}.community-hashtag{color:var(--brand);font-weight:700;cursor:pointer}.community-filter-label{font-size:12px;color:var(--muted)}
 .community-compose{margin-bottom:18px}.community-tools{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin:16px 0 10px}.community-sort{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}.community-post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 4px 16px #20243708}.community-post h3{margin:8px 0;font-size:18px;line-height:1.45}.community-post-body{white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere}.community-meta{font-size:12px;color:var(--muted)}.community-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}.community-actions button{border:0;background:transparent;color:var(--muted);padding:5px 0;font-weight:700}.community-actions button.liked{color:var(--brand)}.community-comments{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.community-comment{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.community-comment-form{display:flex;gap:8px;margin-top:12px}.community-comment-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px}.community-tag{display:inline-flex;background:#eef0ff;color:var(--brand);padding:4px 8px;border-radius:7px;font-size:11px;font-weight:800}@media(max-width:540px){.community-tools{grid-template-columns:1fr}.community-post{padding:15px}.community-comment-form{flex-direction:column}}
 </style>
 </head>
@@ -38,7 +39,7 @@
  <div class="community-modal-card">
   <div class="community-modal-head"><div><div class="eyebrow" style="color:var(--brand)">NEW POST</div><h3 id="communityComposerTitle">話題を投稿</h3></div><button class="community-close" id="communityComposerClose" type="button" aria-label="閉じる">×</button></div>
   <div class="field"><label for="communityTitle">タイトル</label><input id="communityTitle" maxlength="140" placeholder="例：この参考書、解説が分かりやすかった！"></div>
-  <div class="field"><label for="communityTopic">話題のカテゴリ</label><select id="communityTopic"></select></div>
+  <div class="community-hashtag-note">話題やカテゴリは、本文に <b>#ハッシュタグ</b> を入力して自由に決められます。<div id="communityTagSuggestions" class="community-tag-suggestions hidden"></div></div>
   <div class="field"><label for="communityProduct">商品・サービス名（任意）</label><input id="communityProduct" maxlength="120" placeholder="例：商品名、メーカー名"></div>
   <div class="field"><label for="communityBody">内容</label><textarea id="communityBody" maxlength="3000" placeholder="使ってみた感想、質問、他の商品との比較などを書いてみよう。"></textarea></div>
   <div class="community-modal-foot"><span class="muted" id="communityLoginHint" style="font-size:12px">投稿にはログインが必要です。</span><button class="primary" id="communitySubmit">投稿する</button></div>
@@ -47,7 +48,7 @@
 </div>
 <div class="community-tools">
  <input class="search" id="communitySearch" placeholder="投稿・商品名・キーワードを検索">
- <select class="search" id="communityTopicFilter" aria-label="話題を絞り込む"></select>
+ <select class="search" id="communityTopicFilter" aria-label="ハッシュタグで絞り込む"><option value="">すべてのハッシュタグ</option></select>
 </div>
 <div class="community-sort" id="communitySort">
  <button class="secondary small" data-community-sort="recommended">おすすめ</button><button class="ghost small" data-community-sort="newest">新着</button><button class="ghost small" data-community-sort="popular">人気</button>
@@ -89,28 +90,54 @@ function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div
 function showPage(page){if(page==="search"){page="home";setTimeout(()=>{$("search")?.focus();$("search")?.scrollIntoView({behavior:"smooth",block:"center"})},80)}if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","profile","favorites","history","settings","stamps","business","admin"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});loader()}
 const activeBottom=["favorites","history","settings","stamps","business","admin"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="community")loadCommunityFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
 let communityPostsCache=[],communitySortMode="recommended",communityExpanded=new Set();
+function extractCommunityHashtags(textValue){
+ const matches=[...String(textValue||"").matchAll(/#([^\\s#.,!?;:()[\\]{}<>「」『』、。]+)/gu)];
+ return [...new Set(matches.map(m=>m[1].replace(/[！!？?]+$/u,"").trim()).filter(Boolean))].slice(0,10);
+}
+function communityTagCounts(){
+ const counts=new Map();
+ communityPostsCache.forEach(p=>(p.hashtags||[]).forEach(t=>counts.set(t,(counts.get(t)||0)+1)));
+ return counts;
+}
+function renderCommunityHashtagText(value){
+ return esc(value).replace(/#([^\\s#.,!?;:()[\\]{}<>「」『』、。]+)/gu,'<span class="community-hashtag">#$1</span>');
+}
+function renderCommunityTagSuggestions(){
+ const input=$("communityBody"),box=$("communityTagSuggestions");if(!input||!box)return;
+ const caret=input.selectionStart,textValue=input.value,before=textValue.slice(0,caret),match=before.match(/#([^\\s#]*$)/u);
+ if(!match){box.classList.add("hidden");box.innerHTML="";return}
+ const prefix=match[1].toLocaleLowerCase(),counts=communityTagCounts();
+ const suggestions=[...counts.entries()].filter(([tag])=>tag.toLocaleLowerCase().startsWith(prefix)&&tag.toLocaleLowerCase()!==prefix).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja")).slice(0,7);
+ if(!suggestions.length){box.classList.add("hidden");box.innerHTML="";return}
+ box.innerHTML='<div class="community-filter-label">よく使われているハッシュタグ</div>'+suggestions.map(([tag,count])=>'<button type="button" class="community-tag-suggestion" data-suggest-tag="'+esc(tag)+'">#'+esc(tag)+'<span>'+count+'件</span></button>').join("");
+ box.classList.remove("hidden");
+ box.querySelectorAll("[data-suggest-tag]").forEach(b=>b.onclick=()=>{
+  const start=before.lastIndexOf("#"),end=caret,tag=b.dataset.suggestTag;
+  input.value=textValue.slice(0,start)+"#"+tag+" "+textValue.slice(end);
+  const pos=start+tag.length+2;input.focus();input.setSelectionRange(pos,pos);renderCommunityTagSuggestions();
+ });
+}
 function setupCommunity(){
- const topicOptions=categories.slice(1).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- $("communityTopic").innerHTML=topicOptions;
- $("communityTopicFilter").innerHTML='<option value="">すべての話題</option>'+topicOptions;
  $("communityLoginHint").textContent=user?"投稿できます。":"投稿にはログインが必要です。";
  $("communitySubmit").disabled=!user;
  $("communitySubmit").onclick=submitCommunityPost;
  $("communityFab").style.display="flex";
  $("communityFab").onclick=()=>{if(!user){openAuth();return}$("communityComposer").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>$("communityTitle").focus(),80)};
- const closeComposer=()=>{$("communityComposer").classList.add("hidden");document.body.style.overflow=""};
+ const closeComposer=()=>{$("communityComposer").classList.add("hidden");document.body.style.overflow="";$("communityTagSuggestions").classList.add("hidden")};
  $("communityComposerClose").onclick=closeComposer;
  $("communityComposerBackdrop").onclick=closeComposer;
  $("communitySearch").oninput=renderCommunityFeed;
  $("communityTopicFilter").onchange=renderCommunityFeed;
+ $("communityBody").oninput=renderCommunityTagSuggestions;
+ $("communityBody").onkeyup=renderCommunityTagSuggestions;
  document.querySelectorAll("[data-community-sort]").forEach(b=>b.onclick=()=>{communitySortMode=b.dataset.communitySort;document.querySelectorAll("[data-community-sort]").forEach(x=>x.className=(x===b?"secondary":"ghost")+" small");renderCommunityFeed()});
 }
 async function loadCommunityFeed(){
  setupCommunity();
  $("communityFeed").innerHTML='<div class="empty">投稿を読み込んでいます…</div>';
- const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,product_name,created_at").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,hashtags,product_name,created_at").order("created_at",{ascending:false}).limit(300);
  if(error){$("communityFeed").innerHTML='<div class="notice error">投稿を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return}
- communityPostsCache=data||[];
+ communityPostsCache=(data||[]).map(p=>({...p,hashtags:Array.isArray(p.hashtags)&&p.hashtags.length?p.hashtags:extractCommunityHashtags([p.title,p.body,p.product_name||""].join(" "))}));
  const ids=[...new Set(communityPostsCache.map(p=>p.user_id))];
  const postIds=communityPostsCache.map(p=>p.id);
  const [profilesResult,likesResult,commentsResult]=await Promise.all([
@@ -129,15 +156,17 @@ async function loadCommunityFeed(){
 }
 function renderCommunityFeed(){
  const root=$("communityFeed");if(!root)return;
- const q=($("communitySearch")?.value||"").trim().toLowerCase(),topic=$("communityTopicFilter")?.value||"";
- let rows=communityPostsCache.filter(p=>(!topic||p.topic===topic)&&(!q||[p.title,p.body,p.topic,p.product_name||""].join(" ").toLowerCase().includes(q)));
+ const q=($("communitySearch")?.value||"").trim().toLowerCase(),tag=$("communityTopicFilter")?.value||"";
+ const tagCounts=communityTagCounts();
+ $("communityTopicFilter").innerHTML='<option value="">すべてのハッシュタグ</option>'+[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja")).map(([t,n])=>'<option value="'+esc(t)+'" '+(tag===t?'selected':'')+'>#'+esc(t)+' ('+n+')</option>').join("");
+ let rows=communityPostsCache.filter(p=>(!tag||p.hashtags.includes(tag))&&(!q||[p.title,p.body,p.hashtags.join(" "),p.product_name||""].join(" ").toLowerCase().includes(q)));
  const interests=profile?.interests||[];
  if(communitySortMode==="popular")rows.sort((a,b)=>b.likeCount-a.likeCount||b.comments.length-a.comments.length);
  else if(communitySortMode==="newest")rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  else rows.sort((a,b)=>{const score=p=>(interests.includes(p.topic)?5:0)+Math.min(p.likeCount,10)*.2+Math.min(p.comments.length,10)*.3;return score(b)-score(a)||new Date(b.created_at)-new Date(a.created_at)});
  $("communityCount").textContent=rows.length+"件";
  if(!rows.length){root.innerHTML='<div class="empty">該当する投稿はまだありません。最初の話題を投稿してみよう。</div>';return}
- root.innerHTML=rows.map(p=>'<article class="community-post" data-community-post="'+p.id+'"><div class="row" style="justify-content:space-between;align-items:center"><span class="community-tag">'+esc(p.topic)+'</span><span class="community-meta">'+new Date(p.created_at).toLocaleString("ja-JP")+'</span></div><div class="community-meta" style="margin-top:10px">'+esc(p.author)+'</div><h3>'+esc(p.title)+'</h3>'+(p.product_name?'<div class="community-meta">商品・サービス：'+esc(p.product_name)+'</div>':'')+'<p class="community-post-body">'+esc(p.body)+'</p><div class="community-actions"><button class="'+(p.liked?"liked":"")+'" data-community-like="'+p.id+'">'+(p.liked?"♥":"♡")+' いいね '+p.likeCount+'</button><button data-community-comments="'+p.id+'">コメント '+p.comments.length+'件</button>'+(user?.id===p.user_id?'<button data-community-delete="'+p.id+'">自分の投稿を削除</button>':'')+'</div>'+(communityExpanded.has(p.id)?'<div class="community-comments">'+(p.comments.map(x=>'<div class="community-comment"><b>'+esc(x.author)+'</b><div>'+esc(x.body)+'</div><div class="community-meta">'+new Date(x.created_at).toLocaleString("ja-JP")+'</div></div>').join("")||'<p class="muted">まだコメントはありません。</p>')+(user?'<form class="community-comment-form" data-community-comment-form="'+p.id+'"><input maxlength="1500" required placeholder="コメントを書く"><button class="primary small">送信</button></form>':'<p class="muted">コメントするにはログインしてください。</p>')+'</div>':'')+'</article>').join("");
+ root.innerHTML=rows.map(p=>'<article class="community-post" data-community-post="'+p.id+'"><div class="row" style="justify-content:space-between;align-items:center"><span class="community-tag">'+esc(p.topic)+'</span><span class="community-meta">'+new Date(p.created_at).toLocaleString("ja-JP")+'</span></div><div class="community-meta" style="margin-top:10px">'+esc(p.author)+'</div><h3>'+esc(p.title)+'</h3>'+(p.product_name?'<div class="community-meta">商品・サービス：'+esc(p.product_name)+'</div>':'')+'<p class="community-post-body">'+renderCommunityHashtagText(p.body)+'</p>'+(p.hashtags.length?'<div class="community-post-tags">'+p.hashtags.map(t=>'<button class="community-tag" data-community-tag="'+esc(t)+'">#'+esc(t)+'</button>').join(" ")+'</div>':'')+'<div class="community-actions"><button class="'+(p.liked?"liked":"")+'" data-community-like="'+p.id+'">'+(p.liked?"♥":"♡")+' いいね '+p.likeCount+'</button><button data-community-comments="'+p.id+'">コメント '+p.comments.length+'件</button>'+(user?.id===p.user_id?'<button data-community-delete="'+p.id+'">自分の投稿を削除</button>':'')+'</div>'+(communityExpanded.has(p.id)?'<div class="community-comments">'+(p.comments.map(x=>'<div class="community-comment"><b>'+esc(x.author)+'</b><div>'+esc(x.body)+'</div><div class="community-meta">'+new Date(x.created_at).toLocaleString("ja-JP")+'</div></div>').join("")||'<p class="muted">まだコメントはありません。</p>')+(user?'<form class="community-comment-form" data-community-comment-form="'+p.id+'"><input maxlength="1500" required placeholder="コメントを書く"><button class="primary small">送信</button></form>':'<p class="muted">コメントするにはログインしてください。</p>')+'</div>':'')+'</article>').join("");
  root.querySelectorAll("[data-community-like]").forEach(b=>b.onclick=()=>toggleCommunityLike(b.dataset.communityLike));
  root.querySelectorAll("[data-community-comments]").forEach(b=>b.onclick=()=>{const id=b.dataset.communityComments;communityExpanded.has(id)?communityExpanded.delete(id):communityExpanded.add(id);renderCommunityFeed()});
  root.querySelectorAll("[data-community-comment-form]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!user){openAuth();return}const input=f.querySelector("input"),button=f.querySelector("button");button.disabled=true;const {error}=await sb.from("community_comments").insert({post_id:f.dataset.communityCommentForm,user_id:user.id,body:input.value.trim()});if(error){button.disabled=false;alert("コメントを送信できませんでした: "+error.message);return}await loadCommunityFeed();communityExpanded.add(f.dataset.communityCommentForm);renderCommunityFeed()});
@@ -148,10 +177,10 @@ async function submitCommunityPost(){
  const title=$("communityTitle").value.trim(),body=$("communityBody").value.trim(),topic=$("communityTopic").value,product_name=$("communityProduct").value.trim()||null;
  if(!title||!body){notice("communityComposeMsg","タイトルと内容を入力してください。","error");return}
  const button=$("communitySubmit");button.disabled=true;
- const {error}=await sb.from("community_posts").insert({user_id:user.id,title,body,topic,product_name});
+ const hashtags=extractCommunityHashtags(title+" "+body+" "+(product_name||""));const topic=hashtags[0]||"その他";const {error}=await sb.from("community_posts").insert({user_id:user.id,title,body,topic,hashtags,product_name});
  button.disabled=false;
  if(error){notice("communityComposeMsg","投稿できませんでした: "+error.message,"error");return}
- $("communityTitle").value="";$("communityBody").value="";$("communityProduct").value="";
+ $("communityTitle").value="";$("communityBody").value="";$("communityProduct").value="";$("communityTagSuggestions").classList.add("hidden");
  notice("communityComposeMsg","投稿しました。","success");$("communityComposer").classList.add("hidden");document.body.style.overflow="";await loadCommunityFeed();
 }
 async function toggleCommunityLike(postId){
