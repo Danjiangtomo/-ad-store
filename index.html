@@ -137,7 +137,7 @@ async function loadCommunityFeed(){
  $("communityFeed").innerHTML='<div class="empty">投稿を読み込んでいます…</div>';
  const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,hashtags,product_name,created_at").order("created_at",{ascending:false}).limit(300);
  if(error){$("communityFeed").innerHTML='<div class="notice error">投稿を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return}
- communityPostsCache=(data||[]).map(p=>({...p,hashtags:Array.isArray(p.hashtags)&&p.hashtags.length?p.hashtags:extractCommunityHashtags([p.title,p.body,p.product_name||""].join(" "))}));
+ communityPostsCache=(data||[]).map(p=>({...p,hashtags:Array.isArray(p.hashtags)&&p.hashtags.length?p.hashtags:(extractCommunityHashtags([p.title,p.body,p.product_name||""].join(" ")).length?extractCommunityHashtags([p.title,p.body,p.product_name||""].join(" ")):(p.topic&&p.topic!=="その他"?[p.topic]:[]))}));
  const ids=[...new Set(communityPostsCache.map(p=>p.user_id))];
  const postIds=communityPostsCache.map(p=>p.id);
  const [profilesResult,likesResult,commentsResult]=await Promise.all([
