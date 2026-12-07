@@ -1,0 +1,4 @@
+project_id = "dkznwhuxqmnhaenvsetb"
+
+[functions.business-review]
+verify_jwt = false
