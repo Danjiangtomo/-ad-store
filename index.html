@@ -157,6 +157,7 @@ function setupCommunity(){
 }
 async function loadCommunityFeed(){
  setupCommunity();
+ await loadCommunityFollowData();
  $("communityFeed").innerHTML='<div class="empty">投稿を読み込んでいます…</div>';
  const {data,error}=await sb.from("community_posts").select("id,user_id,title,body,topic,hashtags,product_name,created_at").order("created_at",{ascending:false}).limit(300);
  if(error){$("communityFeed").innerHTML='<div class="notice error">投稿を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return}
@@ -210,9 +211,34 @@ function communityTopicMatches(post,topic){
  const hay=[post.title,post.body,post.product_name||"",...(post.hashtags||[])].join(" ").toLowerCase();
  return words.some(w=>hay.includes(w.toLowerCase()));
 }
+async function loadCommunityFollowData(){
+ if(!user){communityFollowingGenres=[];communityFollowingCompanyIds=[];return}
+ const [g,c]=await Promise.all([
+  sb.from("user_product_genre_follows").select("genre").eq("user_id",user.id),
+  sb.from("user_company_follows").select("company_user_id").eq("user_id",user.id)
+ ]);
+ communityFollowingGenres=(g.data||[]).map(x=>x.genre);
+ communityFollowingCompanyIds=(c.data||[]).map(x=>x.company_user_id);
+}
 function renderCommunityFeed(){
  const root=$("communityFeed");if(!root)return;
  const q=($("communitySearch")?.value||"").trim().toLowerCase();
+ if(communitySortMode==="product"||communitySortMode==="company"){
+  if(!user){$("communityCount").textContent="0件";root.innerHTML='<div class="empty">商品や企業をフォローするにはログインしてください。</div>';return}
+  let adList=[];
+  if(communitySortMode==="product"){
+   const followed=new Set(communityFollowingGenres.map(x=>x.toLocaleLowerCase()));
+   adList=ads.filter(a=>followed.has(String(a.product_genre||a.category||"").trim().toLocaleLowerCase()));
+  }else{
+   const followed=new Set(communityFollowingCompanyIds);
+   adList=ads.filter(a=>followed.has(a.owner_id));
+  }
+  if(q)adList=adList.filter(a=>[a.title,a.company_name,a.description,a.product_genre||"",a.category].join(" ").toLowerCase().includes(q));
+  $("communityCount").textContent=adList.length+"件";
+  const hint=communitySortMode==="product"?"フォロー中の商品ジャンルの広告":"フォロー中の企業の広告";
+  root.innerHTML=adList.length?'<p class="muted" style="font-size:13px">'+hint+'</p><div class="grid">'+adList.map(adCard).join("")+'</div>':'<div class="empty">'+(communitySortMode==="product"?'フォロー中の商品ジャンルの広告はまだありません。プロフィールから「イヤホン」などのジャンルをフォローしてみよう。':'フォロー中の企業の広告はまだありません。プロフィールから気になる企業をフォローしてみよう。')+'</div>';
+  wireCards(root.querySelector(".grid")||root);return;
+ }
  let rows=communityPostsCache.filter(p=>!q||[p.title,p.body,p.hashtags.join(" "),p.product_name||""].join(" ").toLowerCase().includes(q));
  const interests=profile?.interests||[];
  if(communitySortMode==="product")rows=rows.filter(p=>!!p.product_name);
@@ -628,7 +654,7 @@ async function loadStamps(){
 }
 $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}=await sb.rpc("claim_daily_stamp");if(error){notice("stampMsg","スタンプを受け取れませんでした: "+error.message,"error");return}notice("stampMsg",data?.coupon_earned?"スタンプを受け取りました！10個達成の特典クーポンを獲得しました。":"今日のスタンプを受け取りました！","success");await loadStamps()};
 document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll("[data-open-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.openPage));document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;renderAds()});$("clearHistory").onclick=async()=>{if(!user){openAuth();return}if(!confirm("閲覧履歴をすべて削除しますか？"))return;const {error}=await sb.from("ad_history").delete().eq("user_id",user.id);if(error){alert("履歴を削除できませんでした: "+error.message);return}renderHistory()};$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{setAdminTab("adminAdsTab",loadAdminAds)};$("adminManageAdsTab").onclick=()=>{setAdminTab("adminManageAdsTab",loadAdminManageAds)};$("adminOverviewTab").onclick=()=>{setAdminTab("adminOverviewTab",loadAdminOverview)};$("adminBusinessesTab").onclick=()=>{setAdminTab("adminBusinessesTab",loadAdminBusinesses)};$("adminReportsTab").onclick=()=>{setAdminTab("adminReportsTab",loadAdminReviewReports)};$("adminAdReportsTab").onclick=()=>{setAdminTab("adminAdReportsTab",loadAdminAdReports)};$("adminCouponsTab").onclick=()=>{setAdminTab("adminCouponsTab",loadAdminCoupons)};$("adminUsersTab").onclick=()=>{setAdminTab("adminUsersTab",loadAdminUsers)};$("searchBtn").onclick=()=>{searchText=$("search").value.trim();renderAds()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")$("searchBtn").click()}));
-sb.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){showPasswordRecoveryForm();return}Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites();if(currentPage==="settings")renderSettings();if(currentPage==="history")renderHistory();if(currentPage==="reels")renderReels();if(currentPage==="community")loadCommunityFeed();if(currentPage==="stamps")loadStamps()})});
+sb.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){showPasswordRecoveryForm();return}Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites();if(currentPage==="settings")renderSettings();if(currentPage==="history")renderHistory();if(currentPage==="reels")renderReels();if(currentPage==="community")loadCommunityFeed();if(currentPage==="profile")renderProfileSummary();if(currentPage==="stamps")loadStamps()})});
 (async()=>{renderCategories();await refreshUser();await loadAds()})();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker registration failed",err)))}
 </script>
