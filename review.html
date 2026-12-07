@@ -48,8 +48,9 @@ async function decide(decision){
  if(!confirm(decision==="approved"?"この企業申請を承認しますか？":"この企業申請を却下しますか？"))return;
  document.querySelectorAll("button").forEach(b=>b.disabled=true);
  try{
-  await call("decide",decision);actions.hidden=true;
-  msg.textContent=decision==="approved"?"承認しました。申請者のアカウントに企業広告主の権限を付与しました。":"却下しました。";
+  const result=await call("decide",decision);actions.hidden=true;
+  const base=decision==="approved"?"承認しました。申請者のアカウントに企業広告主の権限を付与しました。":"却下しました。";
+  msg.textContent=result.emailSent?base:base+" ただし結果通知メールは送信できませんでした。"+(result.emailError||"時間をおいて運営へお問い合わせください。");
  }catch(e){msg.textContent=e.message;document.querySelectorAll("button").forEach(b=>b.disabled=false);}
 }
 document.getElementById("approve").onclick=()=>decide("approved");

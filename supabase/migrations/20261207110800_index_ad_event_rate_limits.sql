@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS ad_event_rate_limits_ad_id_idx ON private.ad_event_rate_limits(ad_id);
