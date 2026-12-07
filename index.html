@@ -526,7 +526,7 @@ async function loadAdminCommunityReports(){
  if(postsResult.error||commentsResult.error){root.innerHTML='<div class="notice error">通報対象を取得できませんでした。</div>';return}
  const posts=new Map((postsResult.data||[]).map(x=>[x.id,x])),comments=new Map((commentsResult.data||[]).map(x=>[x.id,x]));
  const authorIds=[...new Set([...posts.values(),...comments.values()].map(x=>x.user_id).filter(Boolean))];
- const statesResult=authorIds.length?await sb.rpc("admin_list_community_suspensions",{p_user_ids:authorIds}):{data:[],error:null};
+ const statesResult=authorIds.length?await fetchAdminCommunitySuspensions(authorIds):{data:[],error:null};
  if(statesResult.error){root.innerHTML='<div class="notice error">利用者の制限状態を取得できませんでした: '+esc(statesResult.error.message)+'</div>';return}
  const states=new Map((statesResult.data||[]).map(x=>[x.id,x]));
  root.innerHTML=reports.map(r=>{
@@ -573,7 +573,7 @@ async function loadAdminUsers(){
  if(error){root.innerHTML='<div class="notice error">利用者一覧を取得できませんでした: '+esc(error.message)+'</div>';return}
  const users=data||[];
  if(!users.length){root.innerHTML='<div class="empty">利用者がいません。</div>';return}
- const statesResult=await sb.rpc("admin_list_community_suspensions",{p_user_ids:users.map(x=>x.id)});
+ const statesResult=await fetchAdminCommunitySuspensions(users.map(x=>x.id));
  if(statesResult.error){root.innerHTML='<div class="notice error">コミュニティ制限状態を取得できませんでした: '+esc(statesResult.error.message)+'</div>';return}
  const states=new Map((statesResult.data||[]).map(x=>[x.id,x]));
  root.innerHTML='<div class="notice">ここではアカウント全体ではなく、コミュニティ機能だけを制限・解除できます。企業・運営者のアカウント権限は変更しません。</div><div class="field"><label for="adminUserSearch">利用者を検索</label><input id="adminUserSearch" type="search" placeholder="表示名・メールアドレス"></div>'+users.map(x=>{
@@ -679,6 +679,15 @@ async function fetchPublicProfileCards(ids=[]){
  const all=[];
  for(let offset=0;offset<ids.length;offset+=300){
   const {data,error}=await sb.rpc("get_public_profile_cards",{p_user_ids:ids.slice(offset,offset+300)});
+  if(error)return {data:null,error};
+  all.push(...(data||[]));
+ }
+ return {data:all,error:null};
+}
+async function fetchAdminCommunitySuspensions(ids=[]){
+ const all=[];
+ for(let offset=0;offset<ids.length;offset+=300){
+  const {data,error}=await sb.rpc("admin_list_community_suspensions",{p_user_ids:ids.slice(offset,offset+300)});
   if(error)return {data:null,error};
   all.push(...(data||[]));
  }
