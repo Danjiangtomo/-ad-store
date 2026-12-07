@@ -91,7 +91,7 @@ function showPage(page){if(page==="search"){page="home";setTimeout(()=>{$("searc
 const activeBottom=["favorites","history","settings","stamps","business","admin"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="community")loadCommunityFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
 let communityPostsCache=[],communitySortMode="recommended",communityExpanded=new Set();
 function extractCommunityHashtags(textValue){
- const matches=[...String(textValue||"").matchAll(/#([^\\s#.,!?;:()[\\]{}<>「」『』、。]+)/gu)];
+ const matches=[...String(textValue||"").matchAll(/#([^\s#.,!?;:()[\]{}<>「」『』、。]+)/gu)];
  return [...new Set(matches.map(m=>m[1].replace(/[！!？?]+$/u,"").trim()).filter(Boolean))].slice(0,10);
 }
 function communityTagCounts(){
@@ -100,11 +100,11 @@ function communityTagCounts(){
  return counts;
 }
 function renderCommunityHashtagText(value){
- return esc(value).replace(/#([^\\s#.,!?;:()[\\]{}<>「」『』、。]+)/gu,'<span class="community-hashtag">#$1</span>');
+ return esc(value).replace(/#([^\s#.,!?;:()[\]{}<>「」『』、。]+)/gu,'<span class="community-hashtag">#$1</span>');
 }
 function renderCommunityTagSuggestions(){
  const input=$("communityBody"),box=$("communityTagSuggestions");if(!input||!box)return;
- const caret=input.selectionStart,textValue=input.value,before=textValue.slice(0,caret),match=before.match(/#([^\\s#]*$)/u);
+ const caret=input.selectionStart,textValue=input.value,before=textValue.slice(0,caret),match=before.match(/#([^\s#]*$)/u);
  if(!match){box.classList.add("hidden");box.innerHTML="";return}
  const prefix=match[1].toLocaleLowerCase(),counts=communityTagCounts();
  const suggestions=[...counts.entries()].filter(([tag])=>tag.toLocaleLowerCase().startsWith(prefix)&&tag.toLocaleLowerCase()!==prefix).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja")).slice(0,7);
