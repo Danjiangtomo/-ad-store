@@ -528,7 +528,7 @@ async function openAdComments(id){
  handle.addEventListener("touchcancel",finishHandleDrag,{passive:true});
  $("adCommentsBack").querySelectorAll("[data-review-emoji]").forEach(b=>b.onclick=()=>{const input=$("adCommentBody");if(input){input.value+=b.dataset.reviewEmoji;input.focus()}});
  if($("adCommentLogin"))$("adCommentLogin").onclick=openAuth;
- if($("adCommentForm"))$("adCommentForm").onsubmit=async e=>{e.preventDefault();const body=$("adCommentBody").value.trim();if(!body)return;const btn=e.target.querySelector("button[type=submit],.ad-comment-send");btn.disabled=true;const {error:insertError}=await sb.from("reviews").upsert({ad_id:id,user_id:user.id,rating:Number($("adCommentRating").value),body,status:"visible"},{onConflict:"user_id,ad_id"});btn.disabled=false;if(insertError){notice("adCommentMsg","口コミを投稿できませんでした: "+insertError.message,"error");return}openAdComments(id)};
+ if($("adCommentForm"))$("adCommentForm").onsubmit=async e=>{e.preventDefault();const body=$("adCommentBody").value.trim();if(!body)return;const btn=e.target.querySelector("button[type=submit],.ad-comment-send");btn.disabled=true;const {error:insertError}=await sb.from("reviews").insert({ad_id:id,user_id:user.id,rating:Number($("adCommentRating").value),body,status:"visible"});btn.disabled=false;if(insertError){notice("adCommentMsg","口コミを投稿できませんでした: "+insertError.message,"error");return}openAdComments(id)};
 }
 
 async function loadSearchTrends(){
