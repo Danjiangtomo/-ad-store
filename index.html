@@ -48,7 +48,7 @@
 </div>
 <div class="community-tools">
  <input class="search" id="communitySearch" placeholder="投稿・商品名・キーワードを検索">
- <select class="search" id="communityTopicFilter" aria-label="ハッシュタグで絞り込む"><option value="">すべてのハッシュタグ</option></select>
+ 
 </div>
 <div class="community-sort" id="communitySort">
  <button class="secondary small" data-community-sort="recommended">おすすめ</button><button class="ghost small" data-community-sort="newest">新着</button><button class="ghost small" data-community-sort="popular">人気</button>
@@ -127,7 +127,6 @@ function setupCommunity(){
  $("communityComposerClose").onclick=closeComposer;
  $("communityComposerBackdrop").onclick=closeComposer;
  $("communitySearch").oninput=renderCommunityFeed;
- $("communityTopicFilter").onchange=renderCommunityFeed;
  $("communityBody").oninput=renderCommunityTagSuggestions;
  $("communityBody").onkeyup=renderCommunityTagSuggestions;
  document.querySelectorAll("[data-community-sort]").forEach(b=>b.onclick=()=>{communitySortMode=b.dataset.communitySort;document.querySelectorAll("[data-community-sort]").forEach(x=>x.className=(x===b?"secondary":"ghost")+" small");renderCommunityFeed()});
@@ -156,10 +155,8 @@ async function loadCommunityFeed(){
 }
 function renderCommunityFeed(){
  const root=$("communityFeed");if(!root)return;
- const q=($("communitySearch")?.value||"").trim().toLowerCase(),tag=$("communityTopicFilter")?.value||"";
- const tagCounts=communityTagCounts();
- $("communityTopicFilter").innerHTML='<option value="">すべてのハッシュタグ</option>'+[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja")).map(([t,n])=>'<option value="'+esc(t)+'" '+(tag===t?'selected':'')+'>#'+esc(t)+' ('+n+')</option>').join("");
- let rows=communityPostsCache.filter(p=>(!tag||p.hashtags.includes(tag))&&(!q||[p.title,p.body,p.hashtags.join(" "),p.product_name||""].join(" ").toLowerCase().includes(q)));
+ const q=($("communitySearch")?.value||"").trim().toLowerCase();
+ let rows=communityPostsCache.filter(p=>!q||[p.title,p.body,p.hashtags.join(" "),p.product_name||""].join(" ").toLowerCase().includes(q));
  const interests=profile?.interests||[];
  if(communitySortMode==="popular")rows.sort((a,b)=>b.likeCount-a.likeCount||b.comments.length-a.comments.length);
  else if(communitySortMode==="newest")rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
