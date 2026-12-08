@@ -117,14 +117,67 @@ const APP_URL="https://danjiangtomo.github.io/-ad-store/";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const categories=["すべて","家電・ガジェット","ファッション","食品・飲料","美容・健康","ゲーム","学習・スクール","旅行・レジャー","暮らし","その他"];
 let user=null,profile=null,ads=[],favorites=new Set(),adSaves=new Set(),adReposts=new Set(),activeCategory="すべて",currentPage="home",searchText="",sortMode="recommended",businessAdsCache=[],profileFollowGenres=[],profileFollowCompanyIds=[],profileCompanyCatalog=[],communityFollowingGenres=[],communityFollowingCompanyIds=[];
+let appPageHistory=["home"],appPageIndex=0,pendingPageBackAction=null;
 let companyProfileOwnerId=null,companyProfileName="",companyProfileReturnAdId=null,companyProfileReturnPage="home",companyProfileData=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
-function showPage(page){if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","search","profile","savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
-const activeBottom=["savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="search"){renderAds();loadSearchTrends()}if(page==="community")loadCommunityFeed();if(page==="home")renderHomeFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="savedAds"){renderSavedAdsPage();$("savedAdsBack").onclick=()=>showPage("profile")}if(page==="profileFollow"){loadProfileFollowSettings();$("profileFollowBack").onclick=()=>showPage("profile")}if(page==="admin")loadAdminAds()}
+function ensurePageBackButton(page){
+ if(page==="home"||page==="companyProfile")return;
+ const section=$(page+"Page");if(!section)return;
+ if(section.querySelector("#savedAdsBack,#profileFollowBack,[data-page-back]"))return;
+ const button=document.createElement("button");
+ button.type="button";button.className="secondary small";button.dataset.pageBack="true";button.textContent="← 戻る";
+ button.addEventListener("click",()=>navigateBack());
+ const header=section.querySelector(".sectionhead,.search-page-title,.home-feed-heading");
+ if(header)header.prepend(button);else section.prepend(button);
+}
+function navigateBack(afterBack=null){
+ if(typeof afterBack==="function")pendingPageBackAction=afterBack;
+ if(appPageIndex>0){history.back();return}
+ if(currentPage!=="home"){showPage("home");const action=pendingPageBackAction;pendingPageBackAction=null;if(action)action()}
+}
+history.replaceState({...(history.state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.href);
+window.addEventListener("popstate",event=>{
+ const fromPage=currentPage,state=event.state;
+ let page="home";
+ if(state&&Number.isInteger(state.adStorePageIndex)){
+  appPageIndex=Math.max(0,state.adStorePageIndex);
+  page=state.adStorePage||appPageHistory[appPageIndex]||"home";
+  appPageHistory[appPageIndex]=page;
+ }else if(appPageIndex>0){appPageIndex--;page=appPageHistory[appPageIndex]||"home"}
+ showPage(page,{skipHistory:true});
+ const action=pendingPageBackAction;pendingPageBackAction=null;
+ if(action)action();
+ else if(fromPage==="companyProfile"&&page===companyProfileReturnPage&&companyProfileReturnAdId)openAd(companyProfileReturnAdId);
+});
+function showPage(page,options={}){
+ if(page==="admin"&&profile?.role!=="admin")page="profile";
+ if(!options.skipHistory&&page!==currentPage){
+  appPageHistory=appPageHistory.slice(0,appPageIndex+1);appPageHistory.push(page);appPageIndex++;
+  history.pushState({adStorePage:page,adStorePageIndex:appPageIndex},"",window.location.pathname+window.location.search+"#"+page);
+ }
+ currentPage=page;
+ ["home","reels","community","search","profile","savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
+ ensurePageBackButton(page);
+ const activeBottom=["savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;
+ document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));
+ if(page==="favorites")renderFavorites();
+ if(page==="search"){renderAds();loadSearchTrends()}
+ if(page==="community")loadCommunityFeed();
+ if(page==="home")renderHomeFeed();
+ if(page==="reels")renderReels();
+ if(page==="history")renderHistory();
+ if(page==="settings")renderSettings();
+ if(page==="business")renderBusiness();
+ if(page==="stamps")loadStamps();
+ if(page==="profile")renderProfileSummary();
+ if(page==="savedAds"){renderSavedAdsPage();$("savedAdsBack").onclick=()=>navigateBack()}
+ if(page==="profileFollow"){loadProfileFollowSettings();$("profileFollowBack").onclick=()=>navigateBack()}
+ if(page==="admin")loadAdminAds();
+}
 let communityPostsCache=[],pendingCommunityAdId=null,communitySortMode="recommended",communityExpanded=new Set();
 function extractCommunityHashtags(textValue){
  const matches=[...String(textValue||"").matchAll(/#([^\s#.,!?;:()[\]{}<>「」『』、。]+)/gu)];
@@ -849,11 +902,7 @@ async function renderCompanyProfilePage(){
  }).join(""):'<div class="empty" style="padding:32px 12px">現在掲載中の広告はありません。</div>';
  root.innerHTML='<div class="sectionhead" style="align-items:center"><button type="button" class="ghost small" id="companyProfileBack">← 戻る</button><span class="muted" style="font-size:12px">企業プロフィール</span></div><div class="panel" style="padding:24px 18px;margin-bottom:18px"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="avatar" style="width:76px;height:76px;font-size:30px">'+esc(name.slice(0,1))+'</div><div style="flex:1;min-width:150px"><div class="eyebrow" style="color:var(--brand)">COMPANY PROFILE</div><h1 style="font-size:24px;margin:5px 0">'+esc(name)+'</h1><p class="muted" style="margin:0">AD STORE 掲載企業</p></div></div>'+(description?'<p style="line-height:1.8;white-space:pre-wrap;margin:18px 0 0">'+esc(description)+'</p>':'')+(safeWebsite?'<p style="margin:12px 0 0"><a href="'+esc(safeWebsite)+'" target="_blank" rel="noopener">公式サイトを見る ↗</a></p>':'')+'<button type="button" class="'+(isFollowed?"secondary":"primary")+'" id="companyFollowToggle" style="width:100%;margin-top:20px" '+(isOwnCompany?"disabled":"")+'>'+(isOwnCompany?"自分の企業アカウントです":isFollowed?"✓ フォロー中 · フォロー解除":user?"＋ この企業をフォロー":"ログインしてフォロー")+'</button><p class="muted" style="font-size:12px;margin:12px 0 0">フォローした企業の広告は、プロフィールのフォロー一覧やコミュニティの「企業」タブで確認できます。</p></div>'+(canManageOwnCompany?'<div class="panel" style="margin-bottom:18px"><h2 style="margin-top:0">企業プロフィールを編集</h2><p class="muted" style="font-size:13px">ここで保存した内容は、一般利用者が見る企業プロフィールにも表示されます。</p><form id="companyProfileEditForm"><div class="field"><label for="companyProfileNameInput">企業名 *</label><input id="companyProfileNameInput" maxlength="120" required value="'+esc(name)+'"></div><div class="field"><label for="companyProfileDescriptionInput">企業紹介</label><textarea id="companyProfileDescriptionInput" maxlength="2000" placeholder="企業・商品・サービスについて紹介しましょう">'+esc(description)+'</textarea></div><div class="field"><label for="companyProfileWebsiteInput">公式サイト</label><input id="companyProfileWebsiteInput" type="url" maxlength="500" placeholder="https://" value="'+esc(website)+'"></div><button class="primary" id="companyProfileSave">変更を保存</button><div id="companyProfileEditMsg"></div></form></div>':'')+'<div class="sectionhead"><div><h2 style="margin:0">掲載中の広告</h2><p class="muted" style="font-size:12px;margin:4px 0 0">この企業が公開している広告</p></div><span class="muted">'+companyAds.length+'件</span></div><div class="grid" style="margin-top:12px">'+adRows+'</div>';
  if(isOwnCompany){root.insertAdjacentHTML("beforeend",'<div id="businessContent" style="margin-top:22px"></div>');}
- const back=$("companyProfileBack");if(back)back.onclick=()=>{
-  const adId=companyProfileReturnAdId,previous=companyProfileReturnPage;
-  if(adId){showPage(previous);openAd(adId)}
-  else showPage(previous||"home");
- };
+ const back=$("companyProfileBack");if(back)back.onclick=()=>navigateBack();
  const editForm=$("companyProfileEditForm");if(editForm)editForm.onsubmit=async e=>{
   e.preventDefault();const button=$("companyProfileSave");button.disabled=true;
   const companyName=$("companyProfileNameInput").value.trim(),site=$("companyProfileWebsiteInput").value.trim();
