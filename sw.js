@@ -1,4 +1,6 @@
-const CACHE_NAME = "ad-store-shell-v4";
+const CACHE_NAME = "ad-store-shell-v5";
+const APP_ROOT = new URL("./", self.registration.scope);
+const APP_INDEX = new URL("./index.html", self.registration.scope);
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./terms.html", "./privacy.html", "./advertiser-policy.html"];
 
 self.addEventListener("install", event => {
@@ -19,12 +21,20 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
+    const isAppShell = url.pathname === APP_ROOT.pathname || url.pathname === APP_INDEX.pathname;
+    if (!isAppShell) {
+      event.respondWith(fetch(request));
+      return;
+    }
+
     event.respondWith(
       fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(APP_INDEX, copy));
+        }
         return response;
-      }).catch(() => caches.match("./index.html"))
+      }).catch(() => caches.match(APP_INDEX))
     );
     return;
   }
