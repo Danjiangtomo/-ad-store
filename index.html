@@ -930,7 +930,9 @@ function filteredAds(){
  const max=$("maxPrice")?.value===""?null:Number($("maxPrice").value);
  const list=ads.filter(a=>{
   const searchable=[a.title,a.company_name,a.description,a.category,a.product_genre].map(x=>String(x||"")).join(" ").toLowerCase();
-  return placementMatches(a,"search")&&(activeCategory==="すべて"||a.category===activeCategory)
+  /* Search includes ordinary ads and Reels placements, so video ads are discoverable too. */
+  const searchablePlacement=placementMatches(a,"search")||placementMatches(a,"reels");
+  return searchablePlacement&&(activeCategory==="すべて"||a.category===activeCategory)
    &&(!searchText||searchable.includes(searchText.toLowerCase()))
    &&(!company||String(a.company_name||"").toLowerCase().includes(company))
    &&(min===null||Number(a.price||0)>=min)
