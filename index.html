@@ -970,12 +970,12 @@ async function openAdComments(id){
  document.body.style.overflow="hidden";
  const sheet=$("adCommentsBack").querySelector(".ad-comments-sheet");
  let touchStartY=0,touchDeltaY=0,draggingHandle=false;
- const handle=$("adSheetHandle");
- handle.addEventListener("touchstart",e=>{if(!e.touches.length)return;touchStartY=e.touches[0].clientY;touchDeltaY=0;draggingHandle=true;sheet.classList.add("is-dragging")},{passive:true});
- handle.addEventListener("touchmove",e=>{if(!draggingHandle||!e.touches.length)return;touchDeltaY=e.touches[0].clientY-touchStartY;if(touchDeltaY>0){sheet.style.transform="translateY("+Math.min(touchDeltaY,window.innerHeight)+"px)"}else if(!sheet.classList.contains("is-expanded")){sheet.style.transform="translateY("+Math.max(touchDeltaY,-window.innerHeight*.72)+"px)"}else{sheet.style.transform="translateY(0)"}},{passive:true});
+ const handle=$("adSheetHandle"),dragSurface=$("adCommentsBack").querySelector(".ad-sheet-header");
+ const startSheetDrag=e=>{if(!e.touches.length)return;touchStartY=e.touches[0].clientY;touchDeltaY=0;draggingHandle=true;sheet.classList.add("is-dragging")};
+ const moveSheetDrag=e=>{if(!draggingHandle||!e.touches.length)return;touchDeltaY=e.touches[0].clientY-touchStartY;if(touchDeltaY>0){sheet.style.transform="translateY("+Math.min(touchDeltaY,window.innerHeight)+"px)"}else if(!sheet.classList.contains("is-expanded")){sheet.style.transform="translateY("+Math.max(touchDeltaY,-window.innerHeight*.72)+"px)"}else{sheet.style.transform="translateY(0)"}};
+ [handle,dragSurface].forEach(surface=>{surface.addEventListener("touchstart",startSheetDrag,{passive:true});surface.addEventListener("touchmove",moveSheetDrag,{passive:true})});
  const finishHandleDrag=()=>{if(!draggingHandle)return;draggingHandle=false;sheet.classList.remove("is-dragging");sheet.style.transform="";if(touchDeltaY>85){close();return}if(touchDeltaY<-65){sheet.classList.add("is-expanded")}else if(touchDeltaY>25&&sheet.classList.contains("is-expanded")){sheet.classList.remove("is-expanded")}touchDeltaY=0};
- handle.addEventListener("touchend",finishHandleDrag,{passive:true});
- handle.addEventListener("touchcancel",finishHandleDrag,{passive:true});
+ [handle,dragSurface].forEach(surface=>{surface.addEventListener("touchend",finishHandleDrag,{passive:true});surface.addEventListener("touchcancel",finishHandleDrag,{passive:true})});
  $("adCommentsBack").querySelectorAll("[data-review-emoji]").forEach(b=>b.onclick=()=>{const input=$("adCommentBody");if(input){input.value+=b.dataset.reviewEmoji;input.focus()}});
  if($("adCommentLogin"))$("adCommentLogin").onclick=openAuth;
  if($("adCommentForm"))$("adCommentForm").onsubmit=async e=>{e.preventDefault();const body=$("adCommentBody").value.trim();if(!body)return;const btn=e.target.querySelector("button[type=submit],.ad-comment-send");btn.disabled=true;const {error:insertError}=await sb.from("reviews").insert({ad_id:id,user_id:user.id,rating:Number($("adCommentRating").value),body});btn.disabled=false;if(insertError){notice("adCommentMsg",insertError.code==="23505"?"この広告には口コミを投稿済みです。同じ広告への口コミは1件までです。":"口コミを投稿できませんでした: "+insertError.message,"error");return}openAdComments(id)};
