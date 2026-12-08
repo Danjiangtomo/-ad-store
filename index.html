@@ -117,14 +117,66 @@ const APP_URL="https://danjiangtomo.github.io/-ad-store/";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const categories=["すべて","家電・ガジェット","ファッション","食品・飲料","美容・健康","ゲーム","学習・スクール","旅行・レジャー","暮らし","その他"];
 let user=null,profile=null,ads=[],favorites=new Set(),adSaves=new Set(),adReposts=new Set(),activeCategory="すべて",currentPage="home",searchText="",sortMode="recommended",businessAdsCache=[],profileFollowGenres=[],profileFollowCompanyIds=[],profileCompanyCatalog=[],communityFollowingGenres=[],communityFollowingCompanyIds=[];
+let appPageHistory=["home"],appPageIndex=0,pendingPageBackAction=null;
 let companyProfileOwnerId=null,companyProfileName="",companyProfileReturnAdId=null,companyProfileReturnPage="home",companyProfileData=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
-function showPage(page){if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","search","profile","savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
-const activeBottom=["savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="search"){renderAds();loadSearchTrends()}if(page==="community")loadCommunityFeed();if(page==="home")renderHomeFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="savedAds"){renderSavedAdsPage();$("savedAdsBack").onclick=()=>showPage("profile")}if(page==="profileFollow"){loadProfileFollowSettings();$("profileFollowBack").onclick=()=>showPage("profile")}if(page==="admin")loadAdminAds()}
+function ensurePageBackButton(page){
+ if(page==="home"||page==="companyProfile")return;
+ const section=$(page+"Page");if(!section)return;
+ if(section.querySelector("#savedAdsBack,#profileFollowBack,[data-page-back]"))return;
+ const button=document.createElement("button");
+ button.type="button";button.className="secondary small";button.dataset.pageBack="true";button.textContent="← 戻る";
+ button.addEventListener("click",()=>navigateBack());
+ const header=section.querySelector(".sectionhead,.search-page-title,.home-feed-heading");
+ if(header)header.prepend(button);else section.prepend(button);
+}
+function navigateBack(afterBack=null){
+ if(typeof afterBack==="function")pendingPageBackAction=afterBack;
+ if(appPageIndex>0){history.back();return}
+ if(currentPage!=="home"){showPage("home");const action=pendingPageBackAction;pendingPageBackAction=null;if(action)action()}
+}
+history.replaceState({...(history.state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.href);
+window.addEventListener("popstate",event=>{
+ const state=event.state;
+ if(state&&Number.isInteger(state.adStorePageIndex)){
+  appPageIndex=Math.max(0,state.adStorePageIndex);
+  const page=state.adStorePage||appPageHistory[appPageIndex]||"home";
+  appPageHistory[appPageIndex]=page;
+  showPage(page,{skipHistory:true});
+ }else if(appPageIndex>0){
+  appPageIndex--;showPage(appPageHistory[appPageIndex]||"home",{skipHistory:true});
+ }
+ const action=pendingPageBackAction;pendingPageBackAction=null;if(action)action();
+});
+function showPage(page,options={}){
+ if(page==="admin"&&profile?.role!=="admin")page="profile";
+ if(!options.skipHistory&&page!==currentPage){
+  appPageHistory=appPageHistory.slice(0,appPageIndex+1);appPageHistory.push(page);appPageIndex++;
+  history.pushState({adStorePage:page,adStorePageIndex:appPageIndex},"",window.location.pathname+window.location.search+"#"+page);
+ }
+ currentPage=page;
+ ["home","reels","community","search","profile","savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
+ ensurePageBackButton(page);
+ const activeBottom=["savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;
+ document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));
+ if(page==="favorites")renderFavorites();
+ if(page==="search"){renderAds();loadSearchTrends()}
+ if(page==="community")loadCommunityFeed();
+ if(page==="home")renderHomeFeed();
+ if(page==="reels")renderReels();
+ if(page==="history")renderHistory();
+ if(page==="settings")renderSettings();
+ if(page==="business")renderBusiness();
+ if(page==="stamps")loadStamps();
+ if(page==="profile")renderProfileSummary();
+ if(page==="savedAds"){renderSavedAdsPage();$("savedAdsBack").onclick=()=>navigateBack()}
+ if(page==="profileFollow"){loadProfileFollowSettings();$("profileFollowBack").onclick=()=>navigateBack()}
+ if(page==="admin")loadAdminAds();
+}
 let communityPostsCache=[],pendingCommunityAdId=null,communitySortMode="recommended",communityExpanded=new Set();
 function extractCommunityHashtags(textValue){
  const matches=[...String(textValue||"").matchAll(/#([^\s#.,!?;:()[\]{}<>「」『』、。]+)/gu)];
@@ -851,8 +903,7 @@ async function renderCompanyProfilePage(){
  if(isOwnCompany){root.insertAdjacentHTML("beforeend",'<div id="businessContent" style="margin-top:22px"></div>');}
  const back=$("companyProfileBack");if(back)back.onclick=()=>{
   const adId=companyProfileReturnAdId,previous=companyProfileReturnPage;
-  if(adId){showPage(previous);openAd(adId)}
-  else showPage(previous||"home");
+  navigateBack(()=>{if(adId)openAd(adId);else if(appPageIndex===0&&previous&&previous!=="home")showPage(previous)});
  };
  const editForm=$("companyProfileEditForm");if(editForm)editForm.onsubmit=async e=>{
   e.preventDefault();const button=$("companyProfileSave");button.disabled=true;
