@@ -76,12 +76,15 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 .community-comment,.ad-comment-item{position:relative;touch-action:pan-y}
 .comment-action-menu button{min-height:34px}
 .business-format-guide{line-height:1.8}.legal-footer{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px}.legal-footer a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.network-admin-note{line-height:1.8}
+#installAppButton{white-space:nowrap;flex:none}
+@media(max-width:540px){#installAppButton{font-size:11px;padding:8px 9px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="topin">
 <div class="logo">AD <span>STORE</span></div>
 
+<button class="secondary small" id="installAppButton" type="button" aria-label="AD STOREをホーム画面に追加">アプリとして追加</button>
 <div class="right" id="account"><button class="secondary small" id="openAuth">ログイン / 登録</button></div>
 </div></header>
 <main class="wrap">
@@ -1422,6 +1425,27 @@ $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}
 document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("homeSearchBtn")?.addEventListener("click",()=>showPage("search"));document.querySelectorAll("[data-open-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.openPage));document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;renderAds()});$("clearHistory").onclick=async()=>{if(!user){openAuth();return}if(!confirm("閲覧履歴をすべて削除しますか？"))return;const {error}=await sb.from("ad_history").delete().eq("user_id",user.id);if(error){alert("履歴を削除できませんでした: "+error.message);return}renderHistory()};$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{setAdminTab("adminAdsTab",loadAdminAds)};$("adminManageAdsTab").onclick=()=>{setAdminTab("adminManageAdsTab",loadAdminManageAds)};$("adminOverviewTab").onclick=()=>{setAdminTab("adminOverviewTab",loadAdminOverview)};$("adminBusinessesTab").onclick=()=>{setAdminTab("adminBusinessesTab",loadAdminBusinesses)};$("adminReportsTab").onclick=()=>{setAdminTab("adminReportsTab",loadAdminReviewReports)};$("adminCommunityReportsTab").onclick=()=>{setAdminTab("adminCommunityReportsTab",loadAdminCommunityReports)};$("adminAdReportsTab").onclick=()=>{setAdminTab("adminAdReportsTab",loadAdminAdReports)};$("adminCouponsTab").onclick=()=>{setAdminTab("adminCouponsTab",loadAdminCoupons)};$("adminUsersTab").onclick=()=>{setAdminTab("adminUsersTab",loadAdminUsers)};$("adminNetworkTab").onclick=()=>{setAdminTab("adminNetworkTab",loadAdminNetworkPartners)};$("searchBtn").onclick=runSearch;$("openSearchFilters").onclick=openSearchFilters;$("closeSearchFilters").onclick=closeSearchFilters;$("applySearchFilters").onclick=()=>{closeSearchFilters();renderAds()};$("clearSearchFilters").onclick=()=>{$("companyFilter").value="";$("minPrice").value="";$("maxPrice").value="";renderAds()};$("searchFilterBackdrop").onclick=e=>{if(e.target.id==="searchFilterBackdrop")closeSearchFilters()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){if(id==="search")runSearch();else{closeSearchFilters();renderAds()}}}));
 sb.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){showPasswordRecoveryForm();return}Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites();if(currentPage==="settings")renderSettings();if(currentPage==="history")renderHistory();if(currentPage==="reels")renderReels();if(currentPage==="community")loadCommunityFeed();if(currentPage==="profile")renderProfileSummary();if(currentPage==="savedAds")renderSavedAdsPage();if(currentPage==="profileFollow")loadProfileFollowSettings();if(currentPage==="stamps")loadStamps()})});
 (async()=>{renderCategories();await refreshUser();await loadAds();await loadCommunityFeed();renderHomeFeed()})();
+const installAppButton=document.getElementById("installAppButton");
+let deferredInstallPrompt=null;
+const isAppInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const syncInstallButton=()=>{if(installAppButton)installAppButton.classList.toggle("hidden",isAppInstalled())};
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;syncInstallButton()});
+window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;syncInstallButton()});
+installAppButton?.addEventListener("click",async()=>{
+ if(isAppInstalled()){syncInstallButton();return}
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  const result=await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  if(result?.outcome==="accepted")syncInstallButton();
+  return;
+ }
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ alert(isIOS
+  ?"Safariの共有ボタンを押し、「ホーム画面に追加」を選んでください。"
+  :"Chromeの右上の「︙」を押し、「アプリをインストール」または「ホーム画面に追加」を選んでください。");
+});
+syncInstallButton();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker registration failed",err)))}
 </script>
 </body></html>
