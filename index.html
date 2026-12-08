@@ -814,8 +814,8 @@ async function renderCompanyProfilePage(){
   button.disabled=false;
   if(error||!data){notice("companyProfileEditMsg","企業プロフィールを保存できませんでした: "+(error?.message||"保存結果を確認できません"),"error");return}
   companyProfileData=data;companyProfileName=data.company_name;
-  notice("companyProfileEditMsg","企業プロフィールを保存しました。","success");
   await renderCompanyProfilePage();
+  notice("companyProfileEditMsg","企業プロフィールを保存しました。","success");
  };
  const follow=$("companyFollowToggle");if(follow)follow.onclick=async()=>{
   if(isOwnCompany)return;
