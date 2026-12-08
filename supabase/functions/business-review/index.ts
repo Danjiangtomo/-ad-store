@@ -24,18 +24,6 @@ async function claimNotificationSlot(key: string, cooldownSeconds = 600) {
   return data === true;
 }
 
-async function claimNotificationSlot(key: string, cooldownSeconds = 600) {
-  const { data, error } = await admin.rpc("claim_notification_slot", {
-    p_notification_key: key,
-    p_cooldown_seconds: cooldownSeconds
-  });
-  if (error) {
-    console.error("notification rate limit check failed", error.message);
-    throw new Error("通知回数の確認に失敗しました。");
-  }
-  return data === true;
-}
-
 async function sendEmail(to: string, subject: string, html: string) {
   if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) throw new Error("メール送信設定が未完了です。");
   const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: RESEND_FROM_EMAIL, to: [to], subject, html }) });
@@ -110,7 +98,6 @@ Deno.serve(async (req) => {
       if (ad.status !== "pending") return json({ error: "この広告は審査待ちではありません。" }, 409);
       if (!ADMIN_REVIEW_EMAIL || !RESEND_API_KEY || !RESEND_FROM_EMAIL) return json({ error: "広告審査メールの送信設定が未完了です。広告申請自体は保存されています。" }, 503);
       if (!(await claimNotificationSlot("ad-notify-owner:" + authData.user.id))) return json({ error: "同じアカウントからの通知は10分に1回までです。時間をおいて再度お試しください。", rateLimited: true }, 429);
-      if (!(await claimNotificationSlot("ad-notify-owner:" + authData.user.id))) return json({ error: "同じアカウントからの通知は10分に1回までです。時間をおいて再度お試しください。", rateLimited: true }, 429);
       const applicantEmail = authData.user.email ?? "";
       const adminHtml = `<div style="font-family:Arial,sans-serif;line-height:1.7;color:#202333"><h2>広告ストア：新しい広告掲載申請</h2><p>広告主から新しい広告掲載申請が届きました。</p><p><b>広告名：</b>${esc(ad.title)}<br><b>企業名：</b>${esc(ad.company_name)}<br><b>カテゴリ：</b>${esc(ad.category)}<br><b>価格：</b>${esc(ad.price)}円<br><b>申請者メール：</b>${esc(applicantEmail || "取得できません")}<br><b>説明：</b><br>${esc(ad.description || "未入力")}</p><p>広告ストアの運営画面から審査してください。</p></div>`;
       try {
@@ -182,7 +169,6 @@ Deno.serve(async (req) => {
       if (!app) return json({ error: "申請データが見つかりません。ログイン中のアカウントと申請者が一致しているか確認してください。" }, 404);
       if (app.status !== "pending") return json({ error: "この申請は審査待ちではありません。現在の状態: " + app.status }, 409);
       if (!ADMIN_REVIEW_EMAIL || !RESEND_API_KEY || !RESEND_FROM_EMAIL) return json({ error: "Gmail通知の設定がまだ完了していません。申請自体は保存されています。" }, 503);
-      if (!(await claimNotificationSlot("business-application-user:" + app.user_id))) return json({ error: "同じアカウントからの審査通知は10分に1回までです。時間をおいて再度お試しください。", rateLimited: true }, 429);
       if (!(await claimNotificationSlot("business-application-user:" + app.user_id))) return json({ error: "同じアカウントからの審査通知は10分に1回までです。時間をおいて再度お試しください。", rateLimited: true }, 429);
       const token = randomToken(), tokenHash = await hash(token);
       const { error: tokenError } = await admin.from("business_application_review_tokens").insert({ token_hash: tokenHash, application_id: app.id, expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString() });
