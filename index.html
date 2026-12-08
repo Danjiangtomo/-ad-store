@@ -1263,12 +1263,12 @@ async function renderBusiness(){
   e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;
   const {data,error}=await sb.from("business_applications").insert({user_id:user.id,company_name:$("company").value.trim(),representative_name:$("representative").value.trim(),website_url:$("website").value.trim()||null,details:$("details").value.trim()||null}).select().single();
   b.disabled=false;
-  if(error){notice("companyProfileAdMsg",error.message.includes("duplicate")?"審査中の申請がすでにあります。":"申請を保存できませんでした: "+error.message,"error");return}
-  notice("companyProfileAdMsg","申請を保存しました。審査通知を送信します。","success");
+  if(error){notice("businessMsg",error.message.includes("duplicate")?"審査中の申請がすでにあります。":"申請を保存できませんでした: "+error.message,"error");return}
+  notice("businessMsg","申請を保存しました。審査通知を送信します。","success");
   await notifyApplication(data.id);renderBusiness();
  };
 }
-async function notifyApplication(id){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+"/functions/v1/business-review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"notify",application_id:id})});let j={};try{j=await r.json()}catch{}if(!r.ok){notice("companyProfileAdMsg",j.error||"通知メールを送信できませんでした。","error")}else notice("companyProfileAdMsg","審査通知メールを送信しました。受信トレイをご確認ください。","success")}
+async function notifyApplication(id){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+"/functions/v1/business-review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"notify",application_id:id})});let j={};try{j=await r.json()}catch{}if(!r.ok){notice("businessMsg",j.error||"通知メールを送信できませんでした。","error")}else notice("businessMsg","審査通知メールを送信しました。受信トレイをご確認ください。","success")}
 async function loadBusinessAds(){
  const {data,error}=await sb.from("ads").select("*").eq("owner_id",user.id).eq("source_type","direct").order("created_at",{ascending:false});
  const root=$("businessAds");if(!root)return;
