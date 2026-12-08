@@ -222,6 +222,7 @@ function hideCommunityComposer(){
  const preview=$("communityComposerAdPreview");if(preview){preview.innerHTML="";preview.classList.add("hidden")}
 }
 window.addEventListener("popstate",event=>{
+ if(ignoreOverlayClosePop){ignoreOverlayClosePop=false;return}
  const fromPage=currentPage,state=event.state;
  if(state&&state.adStoreOverlay){history.replaceState({...state,adStoreOverlay:false},"",window.location.href);appOverlayHistoryActive=false;return}
  if(appOverlayHistoryActive){
