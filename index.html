@@ -79,8 +79,12 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 #installAppButton{white-space:nowrap;flex:none}
 @media(max-width:540px){#installAppButton{font-size:11px;padding:8px 9px}.modalback{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}.modal{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);padding:20px 18px}}
 /* Ad detail: make the entire detail sheet the mobile scroll surface */
-.ad-detail-backdrop{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-@media(max-width:600px){.ad-detail-backdrop{display:block;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 18px);touch-action:pan-y}.ad-detail-modal{width:100%;max-height:none;min-height:0;overflow:visible;margin:0 auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom));touch-action:pan-y}}
+/* The ad detail overlay is moved to body so the Reels main container cannot clip it. */
+#modalRoot:empty{display:none}
+body.reels-mode>#modalRoot{position:fixed;inset:0;z-index:2147482999;pointer-events:none}
+.ad-detail-backdrop{position:fixed;inset:0;display:block;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 10px 24px;pointer-events:auto}
+.ad-detail-modal{width:min(560px,100%);max-height:none;min-height:0;overflow:visible;margin:0 auto;padding:24px;touch-action:pan-y}
+@media(max-width:600px){.ad-detail-backdrop{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 18px)}.ad-detail-modal{width:100%;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}}
 
 </style>
 </head>
@@ -1237,6 +1241,8 @@ async function renderCompanyProfilePage(){
 }
 async function openAd(id){
  const a=ads.find(x=>x.id===id);if(!a)return;
+ /* Keep the detail overlay outside the fixed/overflow-hidden app main, especially on the Reels page. */
+ const detailModalRoot=$("modalRoot");if(detailModalRoot&&detailModalRoot.parentElement!==document.body)document.body.appendChild(detailModalRoot);
  const targetUrl=safeHttpsUrl(a.target_url);
  const openedFromReels=currentPage==="reels";if(openedFromReels)pauseReelVideos();
  if(user){if(openedFromReels)recordReelImpression(id);else{await sb.rpc("record_ad_event",{p_ad_id:id,p_event:"view"});await sb.from("ad_history").insert({user_id:user.id,ad_id:id})}}
