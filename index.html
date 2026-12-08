@@ -75,6 +75,7 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 .comment-actions-open .comment-action-menu{display:flex}
 .community-comment,.ad-comment-item{position:relative;touch-action:pan-y}
 .comment-action-menu button{min-height:34px}
+.business-format-guide{line-height:1.8}.legal-footer{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px}.legal-footer a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.network-admin-note{line-height:1.8}
 </style>
 </head>
 <body>
@@ -144,10 +145,10 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 <section id="settingsPage" class="hidden"><div class="sectionhead"><h2>興味・関心の設定</h2></div><div id="settingsContent"></div></section>
 <section id="stampsPage" class="hidden"><div class="sectionhead"><h2>ログインスタンプ</h2></div><div class="panel"><p class="muted">毎日スタンプを受け取って連続記録を伸ばそう。受け取らない日があると連続日数はリセットされます。</p><div class="stats"><div class="stat"><span class="muted">連続日数</span><strong id="stampCount">—</strong></div><div class="stat"><span class="muted">次の特典まで</span><strong id="stampNext">—</strong></div><div class="stat"><span class="muted">特典</span><strong>クーポン</strong></div></div><div class="notice">スタンプは1日1回受け取れます。10日連続で受け取るごとにクーポンを獲得できます。</div><button class="primary" id="claimStamp">今日のスタンプを受け取る</button><div id="stampMsg"></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>獲得したクーポン</h3><div id="myCoupons" class="muted">ログインすると確認できます。</div></div></section>
 <section id="businessPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">FOR BUSINESS</div><h2>企業・広告主の方へ</h2></div></div><div id="businessContent"></div></section>
-<section id="adminPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">ADMINISTRATION</div><h2>運営者審査</h2></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px"><button class="primary small" id="adminAdsTab">広告掲載審査</button><button class="secondary small" id="adminManageAdsTab">掲載広告管理</button><button class="secondary small" id="adminOverviewTab">利用状況</button><button class="secondary small" id="adminBusinessesTab">企業利用審査</button><button class="secondary small" id="adminReportsTab">口コミ通報</button><button class="secondary small" id="adminCommunityReportsTab">コミュニティ通報</button><button class="secondary small" id="adminAdReportsTab">広告通報</button><button class="secondary small" id="adminCouponsTab">クーポン管理</button><button class="secondary small" id="adminUsersTab">利用者管理</button><button class="secondary small" id="reloadAdminAds">再読み込み</button></div><div id="adminContent"></div></section>
+<section id="adminPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">ADMINISTRATION</div><h2>運営者審査</h2></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px"><button class="primary small" id="adminAdsTab">広告掲載審査</button><button class="secondary small" id="adminManageAdsTab">掲載広告管理</button><button class="secondary small" id="adminOverviewTab">利用状況</button><button class="secondary small" id="adminBusinessesTab">企業利用審査</button><button class="secondary small" id="adminReportsTab">口コミ通報</button><button class="secondary small" id="adminCommunityReportsTab">コミュニティ通報</button><button class="secondary small" id="adminAdReportsTab">広告通報</button><button class="secondary small" id="adminCouponsTab">クーポン管理</button><button class="secondary small" id="adminUsersTab">利用者管理</button><button class="secondary small" id="adminNetworkTab">外部広告ネットワーク</button><button class="secondary small" id="reloadAdminAds">再読み込み</button></div><div id="adminContent"></div></section>
 </main>
 <nav class="bottom-nav" id="bottomNav" aria-label="メインメニュー"><button class="bottom-nav-item active" data-page="home"><span class="bottom-icon">⌂</span><span>ホーム</span></button><button class="bottom-nav-item" data-page="reels"><span class="bottom-icon">▶</span><span>リール</span></button><button class="bottom-nav-item" data-page="community"><span class="bottom-icon">◎</span><span>コミュニティ</span></button><button class="bottom-nav-item" data-page="search"><span class="bottom-icon">⌕</span><span>検索</span></button><button class="bottom-nav-item" data-page="profile"><span class="bottom-icon">♙</span><span>プロフィール</span></button></nav>
-<div class="footer">AD STORE · 広告を「探す」体験を、もっと便利に。</div>
+<div class="footer">AD STORE · 広告を「探す」体験を、もっと便利に。<div class="legal-footer"><a href="./terms.html">利用規約</a><a href="./privacy.html">プライバシーポリシー</a><a href="./advertiser-policy.html">広告掲載基準</a></div></div>
 <div id="modalRoot"></div>
 <script>
 const SUPABASE_URL="https://dkznwhuxqmnhaenvsetb.supabase.co";
@@ -161,8 +162,11 @@ let companyProfileOwnerId=null,companyProfileName="",companyProfileReturnAdId=nu
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
+function isNetworkAd(ad){return ad?.source_type==="network"}
+function placementMatches(ad,slot){if(ad?.source_type!=="network"&&ad?.media_type==="video")return slot==="reels";const value=ad?.placement||"all";return value==="all"||value===slot}
+function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch{return ""}}
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
-function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
+function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab","adminNetworkTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
 const primaryMenuPages=["reels","community","search","profile"];
 let returningMenuToHome=false;
 function ensurePageBackButton(page){
@@ -359,14 +363,14 @@ async function loadCommunityFeed(){
 function renderHomeFeed(){
  const root=$("homeFeed");if(!root)return;
  const items=[
-  ...ads.map(a=>({kind:"ad",id:a.id,date:a.created_at,data:a})),
+  ...ads.filter(a=>placementMatches(a,"feed")).map(a=>({kind:"ad",id:a.id,date:a.created_at,data:a})),
   ...communityPostsCache.map(p=>({kind:"post",id:p.id,date:p.created_at,data:p}))
  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
  if(!items.length){root.innerHTML='<div class="empty">まだ表示できる広告や投稿はありません。</div>';return}
  root.innerHTML=items.map(item=>{
   if(item.kind==="ad"){
    const a=item.data,media=a.media_url?(a.media_type==="video"?'<video src="'+esc(a.media_url)+'" controls muted playsinline preload="metadata"></video>':'<img src="'+esc(a.media_url)+'" alt="'+esc(a.title)+'" loading="lazy">'):'<div class="home-feed-placeholder">'+(esc(a.icon)||"✦")+'</div>';
-   return '<article class="home-feed-card social-home-ad"><div class="home-feed-label"><span class="tag">広告</span><span class="community-meta">'+new Date(a.created_at).toLocaleDateString("ja-JP")+'</span></div><div class="home-feed-media">'+media+'</div><div class="social-ad-actions"><button class="social-icon-action '+(favorites.has(a.id)?"is-active":"") +'" data-home-fav="'+a.id+'" aria-label="お気に入り" title="お気に入り">'+socialIcon("heart",favorites.has(a.id))+'</button><button class="social-icon-action" data-home-ad-comments="'+a.id+'" aria-label="口コミ" title="口コミ">'+socialIcon("comment")+'</button><button class="social-icon-action '+(adSaves.has(a.id)?"is-active":"") +'" data-home-save="'+a.id+'" aria-label="保存" title="保存">'+socialIcon("bookmark",adSaves.has(a.id))+'</button><button class="social-icon-action" data-home-repost="'+a.id+'" aria-label="リポスト" title="リポスト">'+socialIcon("repost")+'</button><button class="primary small social-detail" data-home-open="'+a.id+'">詳細を見る</button></div></article>';
+   return '<article class="home-feed-card social-home-ad"><div class="home-feed-label"><span class="tag">'+(isNetworkAd(a)?"提携広告":"広告")+'</span><span class="community-meta">'+new Date(a.created_at).toLocaleDateString("ja-JP")+'</span></div><div class="home-feed-media">'+media+'</div><div class="social-ad-actions"><button class="social-icon-action '+(favorites.has(a.id)?"is-active":"") +'" data-home-fav="'+a.id+'" aria-label="お気に入り" title="お気に入り">'+socialIcon("heart",favorites.has(a.id))+'</button><button class="social-icon-action" data-home-ad-comments="'+a.id+'" aria-label="口コミ" title="口コミ">'+socialIcon("comment")+'</button><button class="social-icon-action '+(adSaves.has(a.id)?"is-active":"") +'" data-home-save="'+a.id+'" aria-label="保存" title="保存">'+socialIcon("bookmark",adSaves.has(a.id))+'</button><button class="social-icon-action" data-home-repost="'+a.id+'" aria-label="リポスト" title="リポスト">'+socialIcon("repost")+'</button><button class="primary small social-detail" data-home-open="'+a.id+'">詳細を見る</button></div></article>';
   }
   const p=item.data,comments=(p.comments||[]).slice(-2).reverse();
   return '<article class="home-feed-card home-community-card"><div class="home-feed-label"><span class="tag">コミュニティ</span><span class="community-meta">'+new Date(p.created_at).toLocaleDateString("ja-JP")+'</span></div><div class="home-feed-content"><div class="home-feed-company">'+esc(p.author||"ユーザー")+'</div><h3>'+esc(p.title)+'</h3>'+(p.product_name?'<div class="community-meta">商品・サービス：'+esc(p.product_name)+'</div>':'')+'<p class="home-community-body">'+renderCommunityHashtagText(p.body)+'</p>'+(p.hashtags?.length?'<div class="community-post-tags">'+p.hashtags.map(t=>'<span class="community-tag">#'+esc(t)+'</span>').join(" ")+'</div>':'')+'<div class="home-community-comments">'+(comments.length?comments.map(x=>'<div class="home-community-comment"><b>'+esc(x.author||"ユーザー")+'</b> '+esc(x.body)+'</div>').join(""):'<span class="muted">まだコメントはありません</span>')+'</div><div class="home-feed-actions"><button class="secondary small" data-home-like="'+p.id+'">'+(p.liked?"♥":"♡")+' '+p.likeCount+'</button><button class="primary small" data-home-post-comments="'+p.id+'">コメントを見る · '+p.comments.length+'件</button></div></div></article>';
@@ -635,43 +639,164 @@ async function loadAdminBusinesses(){
 async function loadAdminAds(){
  const root=$("adminContent");if(!root)return;
  if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">この画面を利用する権限がありません。</div>';return}
- root.innerHTML='<div class="notice">審査待ちの広告を確認し、内容を確認してから承認または却下してください。</div><p class="muted">読み込み中…</p>';
- const {data,error}=await sb.from("ads").select("id,title,company_name,category,price,description,target_url,media_url,media_type,owner_id,created_at,status").eq("status","pending").order("created_at",{ascending:true});
+ root.innerHTML='<div class="notice">審査待ちの広告を確認し、内容を確認してから承認または却下してください。<a href="./advertiser-policy.html" target="_blank" rel="noopener">広告掲載基準</a>も確認してください。</div><p class="muted">読み込み中…</p>';
+ const {data,error}=await sb.from("ads").select("id,title,company_name,category,price,description,target_url,media_url,media_type,owner_id,created_at,status,source_type,placement,external_provider,external_campaign_id").eq("status","pending").order("created_at",{ascending:true});
  if(error){root.innerHTML='<div class="notice error">広告一覧を取得できませんでした: '+esc(error.message)+'</div>';return}
  if(!data?.length){root.innerHTML='<div class="empty">現在、審査待ちの広告はありません。</div>';return}
- root.innerHTML=data.map(a=>'<article class="panel" style="margin:14px 0"><h3>'+esc(a.title)+'</h3><p class="muted">'+esc(a.company_name)+' ・ '+esc(a.category)+' ・ '+yen(a.price)+'</p>'+(a.media_url?(a.media_type==="video"?'<video controls style="width:100%;max-height:320px" src="'+esc(a.media_url)+'"></video>':'<img style="width:100%;max-height:320px;object-fit:contain;background:#f6f7fb;border-radius:12px" src="'+esc(a.media_url)+'" alt="広告画像">'):'<p class="muted">画像なし</p>')+'<p style="white-space:pre-wrap;line-height:1.8">'+esc(a.description||"説明なし")+'</p>'+(a.target_url?'<p><a href="'+esc(a.target_url)+'" target="_blank" rel="noopener">リンク先を確認する</a></p>':'')+'<p class="muted" style="font-size:12px">申請日時：'+new Date(a.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" data-admin-approve="'+a.id+'">承認する</button><button class="danger" data-admin-reject="'+a.id+'">却下する</button></div></article>').join("");
- const decide=async(id,status,button)=>{const label=status==="approved"?"承認":"却下";if(!confirm("この広告を"+label+"しますか？"))return;button.disabled=true;const {data,error}=await sb.from("ads").update({status}).eq("id",id).eq("status","pending").select("id").maybeSingle();if(error||!data){button.disabled=false;notice("adminContent",error?"審査結果を保存できませんでした: "+error.message:"この広告はすでに審査済みです。","error");await loadAdminAds();return}const mail=await sb.functions.invoke("business-review",{body:{action:"notify_ad_result",ad_id:id}});if(mail.error||mail.data?.error){notice("adminContent","審査結果は保存されましたが、メール送信に失敗しました: "+(mail.data?.error||mail.error.message),"error")}else{notice("adminContent",label+"しました。広告主へ結果メールを送信しました。","success")}await loadAdminAds()};
+ root.innerHTML=data.map(a=>{
+  const destination=safeHttpsUrl(a.target_url);
+  const sourceInfo=isNetworkAd(a)?'<div class="notice"><strong>提携広告</strong> · 提供元：'+esc(a.external_provider||"未設定")+' · 配置：'+esc(a.placement)+' · キャンペーン：'+esc(a.external_campaign_id||"")+'</div>':'<div class="notice">企業からの直接投稿</div>';
+  return '<article class="panel" style="margin:14px 0"><h3>'+esc(a.title)+'</h3>'+sourceInfo+'<p class="muted">'+esc(a.company_name)+' ・ '+esc(a.category)+' ・ '+yen(a.price)+'</p>'+(a.media_url?(a.media_type==="video"?'<video controls playsinline style="width:100%;max-height:320px" src="'+esc(a.media_url)+'"></video>':'<img style="width:100%;max-height:320px;object-fit:contain;background:#f6f7fb;border-radius:12px" src="'+esc(a.media_url)+'" alt="広告画像">'):'<p class="muted">画像なし</p>')+'<p style="white-space:pre-wrap;line-height:1.8">'+esc(a.description||"説明なし")+'</p>'+(destination?'<p><a href="'+esc(destination)+'" target="_blank" rel="noopener noreferrer">リンク先を確認する</a></p>':'')+'<p class="muted" style="font-size:12px">申請日時：'+new Date(a.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" data-admin-approve="'+a.id+'">承認する</button><button class="danger" data-admin-reject="'+a.id+'">却下する</button></div></article>';
+ }).join("");
+ const decide=async(id,status,button)=>{
+  const label=status==="approved"?"承認":"却下";
+  if(!confirm("この広告を"+label+"しますか？"))return;
+  button.disabled=true;
+  const {data:updated,error:updateError}=await sb.from("ads").update({status}).eq("id",id).eq("status","pending").select("id").maybeSingle();
+  if(updateError||!updated){button.disabled=false;notice("adminContent",updateError?"審査結果を保存できませんでした: "+updateError.message:"この広告はすでに審査済みです。","error");await loadAdminAds();return}
+  const reviewed=data.find(x=>x.id===id);
+  if(isNetworkAd(reviewed)){
+   notice("adminContent",label+"しました。提携広告は設定した掲載場所へ反映されます。","success");
+   await loadAdminAds();return;
+  }
+  const mail=await sb.functions.invoke("business-review",{body:{action:"notify_ad_result",ad_id:id}});
+  if(mail.error||mail.data?.error)notice("adminContent","審査結果は保存されましたが、メール送信に失敗しました: "+(mail.data?.error||mail.error.message),"error");
+  else notice("adminContent",label+"しました。広告主へ結果メールを送信しました。","success");
+  await loadAdminAds();
+ };
  root.querySelectorAll("[data-admin-approve]").forEach(b=>b.onclick=()=>decide(b.dataset.adminApprove,"approved",b));
  root.querySelectorAll("[data-admin-reject]").forEach(b=>b.onclick=()=>decide(b.dataset.adminReject,"rejected",b));
 }
+
 async function loadAdminOverview(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
  root.innerHTML='<p class="muted">利用状況を集計中…</p>';
- const [adsResult,usersResult,appsResult,reportsResult,adReportsResult]=await Promise.all([
-  sb.from("ads").select("id,status,views,clicks"),
+ const [adsResult,usersResult,appsResult,reportsResult,adReportsResult,partnersResult]=await Promise.all([
+  sb.from("ads").select("id,status,views,clicks,source_type,media_type"),
   sb.rpc("admin_list_profiles"),
   sb.from("business_applications").select("id,user_id,status"),
   sb.from("review_reports").select("id,status"),
-  sb.from("ad_reports").select("id,status")
+  sb.from("ad_reports").select("id,status"),
+  sb.from("ad_network_partners").select("id,connection_status")
  ]);
- const errors=[adsResult.error,usersResult.error,appsResult.error,reportsResult.error,adReportsResult.error].filter(Boolean);
+ const errors=[adsResult.error,usersResult.error,appsResult.error,reportsResult.error,adReportsResult.error,partnersResult.error].filter(Boolean);
  if(errors.length){root.innerHTML='<div class="notice error">集計の一部を取得できませんでした: '+esc(errors[0].message)+'</div>';return}
- const allAds=adsResult.data||[],allUsers=usersResult.data||[],apps=appsResult.data||[],reports=reportsResult.data||[];
+ const allAds=adsResult.data||[],allUsers=usersResult.data||[],apps=appsResult.data||[],reports=reportsResult.data||[],partners=partnersResult.data||[];
  const published=allAds.filter(x=>x.status==="approved").length,pending=allAds.filter(x=>x.status==="pending").length;
+ const networkAds=allAds.filter(x=>x.source_type==="network"),directAds=allAds.filter(x=>x.source_type!=="network");
+ const publishedVideos=allAds.filter(x=>x.status==="approved"&&x.media_type==="video").length;
  const openReports=reports.filter(x=>x.status==="pending").length+((adReportsResult.data||[]).filter(x=>x.status==="pending").length);
  const views=allAds.reduce((s,x)=>s+Number(x.views||0),0),clicks=allAds.reduce((s,x)=>s+Number(x.clicks||0),0);
  const businesses=new Set([...allUsers.filter(x=>x.role==="business").map(x=>x.id),...apps.filter(x=>x.status==="approved").map(x=>x.user_id)]).size;
- root.innerHTML='<div class="stats"><div class="stat"><span class="muted">登録利用者</span><strong>'+allUsers.length+'</strong></div><div class="stat"><span class="muted">企業アカウント</span><strong>'+businesses+'</strong></div><div class="stat"><span class="muted">登録広告</span><strong>'+allAds.length+'</strong></div><div class="stat"><span class="muted">掲載中の広告</span><strong>'+published+'</strong></div><div class="stat"><span class="muted">審査待ち広告</span><strong>'+pending+'</strong></div><div class="stat"><span class="muted">未対応口コミ通報</span><strong>'+openReports+'</strong></div><div class="stat"><span class="muted">広告閲覧数</span><strong>'+views.toLocaleString("ja-JP")+'</strong></div><div class="stat"><span class="muted">広告クリック数</span><strong>'+clicks.toLocaleString("ja-JP")+'</strong></div></div><p class="muted" style="font-size:12px;margin-top:14px">広告閲覧数・クリック数は、現在の計測仕様で記録された値です。ログアウト状態の閲覧は含まれません。</p>';
+ const manualReady=partners.filter(p=>p.connection_status==="manual_ready").length;
+ root.innerHTML='<div class="stats"><div class="stat"><span class="muted">登録利用者</span><strong>'+allUsers.length+'</strong></div><div class="stat"><span class="muted">企業アカウント</span><strong>'+businesses+'</strong></div><div class="stat"><span class="muted">登録広告</span><strong>'+allAds.length+'</strong></div><div class="stat"><span class="muted">直接投稿広告</span><strong>'+directAds.length+'</strong></div><div class="stat"><span class="muted">提携広告</span><strong>'+networkAds.length+'</strong></div><div class="stat"><span class="muted">掲載中の広告</span><strong>'+published+'</strong></div><div class="stat"><span class="muted">公開中の動画</span><strong>'+publishedVideos+'</strong></div><div class="stat"><span class="muted">審査待ち広告</span><strong>'+pending+'</strong></div><div class="stat"><span class="muted">提携先（手動登録可）</span><strong>'+manualReady+' / '+partners.length+'</strong></div><div class="stat"><span class="muted">未対応通報</span><strong>'+openReports+'</strong></div><div class="stat"><span class="muted">広告閲覧数</span><strong>'+views.toLocaleString("ja-JP")+'</strong></div><div class="stat"><span class="muted">広告クリック数</span><strong>'+clicks.toLocaleString("ja-JP")+'</strong></div></div><p class="muted" style="font-size:12px;margin-top:14px">広告閲覧数・クリック数は、現在の計測仕様で記録された参考値です。ログアウト状態の閲覧や外部ネットワークの請求用イベントは含まれません。</p>';
 }
+
 async function loadAdminManageAds(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
- root.innerHTML='<p class="muted">掲載広告を読み込み中…</p>';
- const {data,error}=await sb.from("ads").select("id,title,company_name,category,status,views,clicks,created_at").in("status",["approved","paused"]).order("created_at",{ascending:false});
+ root.innerHTML='<div class="notice">掲載中・停止中の広告を管理します。提携広告は掲載許諾を確認した外部事業者の素材だけを登録してください。</div><button type="button" class="primary small" id="openNewNetworkAd">＋ 提携広告を登録</button><p class="muted">読み込み中…</p>';
+ const {data,error}=await sb.from("ads").select("id,title,company_name,category,status,views,clicks,created_at,source_type,placement,external_provider,external_campaign_id").in("status",["approved","paused"]).order("created_at",{ascending:false});
  if(error){root.innerHTML='<div class="notice error">掲載広告を取得できませんでした: '+esc(error.message)+'</div>';return}
- if(!data?.length){root.innerHTML='<div class="empty">掲載中・停止中の広告はありません。</div>';return}
- root.innerHTML=data.map(a=>'<article class="panel" style="margin:12px 0"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div><h3 style="margin:0 0 6px">'+esc(a.title)+'</h3><p class="muted" style="margin:0">'+esc(a.company_name)+' ・ '+esc(a.category)+'</p><p class="muted" style="font-size:12px">閲覧 '+Number(a.views||0).toLocaleString("ja-JP")+' 回 ・ クリック '+Number(a.clicks||0).toLocaleString("ja-JP")+' 回</p></div><span class="tag">'+(a.status==="approved"?"掲載中":"一時停止中")+'</span></div><div style="margin-top:12px"><button class="'+(a.status==="approved"?"danger":"primary")+' small" data-ad-status="'+a.id+'" data-next-status="'+(a.status==="approved"?"paused":"approved")+'">'+(a.status==="approved"?"広告を一時停止":"掲載を再開")+'</button></div></article>').join("");
- root.querySelectorAll("[data-ad-status]").forEach(b=>b.onclick=async()=>{const next=b.dataset.nextStatus;const label=next==="paused"?"一時停止":"掲載再開";if(!confirm("この広告を"+label+"しますか？"))return;b.disabled=true;const {data:updated,error:e}=await sb.from("ads").update({status:next}).eq("id",b.dataset.adStatus).in("status",["approved","paused"]).select("id").maybeSingle();if(e||!updated){alert("広告の状態を変更できませんでした: "+(e?.message||"状態が変更されている可能性があります"));b.disabled=false;return}loadAdminManageAds()});
+ const rows=data||[];
+ root.innerHTML='<div class="notice">掲載中・停止中の広告を管理します。提携広告は契約・素材利用許諾を確認した外部事業者の素材だけを登録してください。</div><button type="button" class="primary small" id="openNewNetworkAd">＋ 提携広告を登録</button>'+(rows.length?rows.map(a=>'<article class="panel" style="margin:12px 0"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div><span class="tag">'+(isNetworkAd(a)?"提携広告":"企業直接広告")+'</span><h3 style="margin:8px 0 6px">'+esc(a.title)+'</h3><p class="muted" style="margin:0">'+esc(a.company_name)+' ・ '+esc(a.category)+'</p>'+(isNetworkAd(a)?'<p class="muted" style="font-size:12px">提供元：'+esc(a.external_provider||"")+' ・ 配置：'+esc(a.placement)+' ・ キャンペーン：'+esc(a.external_campaign_id||"")+'</p>':'')+'<p class="muted" style="font-size:12px">閲覧 '+Number(a.views||0).toLocaleString("ja-JP")+' 回 ・ クリック '+Number(a.clicks||0).toLocaleString("ja-JP")+' 回</p></div><span class="tag">'+(a.status==="approved"?"掲載中":"一時停止中")+'</span></div><div style="margin-top:12px"><button class="'+(a.status==="approved"?"danger":"primary")+' small" data-ad-status="'+a.id+'" data-next-status="'+(a.status==="approved"?"paused":"approved")+'">'+(a.status==="approved"?"広告を一時停止":"掲載を再開")+'</button></div></article>').join(""):'<div class="empty" style="margin-top:14px">掲載中・停止中の広告はありません。</div>');
+ $("openNewNetworkAd").onclick=async()=>{
+  const {data:partners,error:partnerError}=await sb.from("ad_network_partners").select("id,name,integration_type,connection_status").order("name");
+  if(partnerError){notice("adminContent","提携先を取得できませんでした: "+partnerError.message,"error");return}
+  const ready=(partners||[]).filter(p=>p.integration_type==="manual"&&p.connection_status==="manual_ready");
+  if(!ready.length){setAdminTab("adminNetworkTab",loadAdminNetworkPartners);notice("adminContent","手動素材登録が可能な提携先がありません。先に提携先を登録し、契約・素材利用許諾の確認後に「手動素材登録可能」に設定してください。","error");return}
+  openExternalAdForm(ready[0].id);
+ };
+ root.querySelectorAll("[data-ad-status]").forEach(b=>b.onclick=async()=>{
+  const next=b.dataset.nextStatus,label=next==="paused"?"一時停止":"掲載再開";
+  if(!confirm("この広告を"+label+"しますか？"))return;
+  b.disabled=true;
+  const {data:updated,error:e}=await sb.from("ads").update({status:next}).eq("id",b.dataset.adStatus).in("status",["approved","paused"]).select("id").maybeSingle();
+  if(e||!updated){alert("広告の状態を変更できませんでした: "+(e?.message||"状態が変更されている可能性があります"));b.disabled=false;return}
+  loadAdminManageAds();
+ });
 }
+async function loadAdminNetworkPartners(){
+ const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
+ root.innerHTML='<p class="muted">外部広告ネットワークを読み込み中…</p>';
+ const [partnersResult,adsResult]=await Promise.all([
+  sb.from("ad_network_partners").select("*").order("name"),
+  sb.from("ads").select("id,network_partner_id,status").eq("source_type","network")
+ ]);
+ if(partnersResult.error||adsResult.error){root.innerHTML='<div class="notice error">外部広告ネットワーク情報を取得できませんでした: '+esc(partnersResult.error?.message||adsResult.error?.message||"不明なエラー")+'</div>';return}
+ const partners=partnersResult.data||[],networkAds=adsResult.data||[];
+ const methodLabel={manual:"手動素材登録",vast:"VAST",api:"API",sdk:"SDK"};
+ root.innerHTML='<div class="notice network-admin-note"><strong>外部ネットワーク連携の状態</strong><br>現在、VAST / API / SDKの自動接続は未実装です。提携契約と素材利用許諾を確認した相手だけを「手動素材登録可」にすると、広告素材・遷移先を登録して審査・掲載できます。提携先を手動登録不可・停止へ変更すると、その提携先の掲載中広告は自動的に一時停止します。再開は広告管理から個別に行います。自動連携は接続先の仕様・認証情報が確定してから追加します。認証キーをこの画面やブラウザへ入力しないでください。</div><button type="button" class="primary small" id="createNetworkPartner">＋ 提携先を登録</button>'+(partners.length?partners.map(p=>{
+  const count=networkAds.filter(a=>a.network_partner_id===p.id).length;
+  return '<article class="panel" style="margin:12px 0"><h3>'+esc(p.name)+'</h3><p class="muted">'+(p.website_url?'<a href="'+esc(safeHttpsUrl(p.website_url))+'" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>':"公式サイト未登録")+' ・ 方式：'+(methodLabel[p.integration_type]||p.integration_type)+' ・ 登録広告：'+count+'件</p><label class="field"><span>連携状態</span><select data-network-partner-status="'+p.id+'"><option value="not_connected" '+(p.connection_status==="not_connected"?"selected":"")+'>未接続</option><option value="manual_ready" '+(p.connection_status==="manual_ready"?"selected":"")+'>契約確認済み・手動素材登録可</option><option value="testing" '+(p.connection_status==="testing"?"selected":"")+'>接続テスト中</option><option value="paused" '+(p.connection_status==="paused"?"selected":"")+'>停止中</option></select></label><p style="white-space:pre-wrap">'+esc(p.notes||"")+'</p>'+(p.integration_type==="manual"&&p.connection_status==="manual_ready"?'<button type="button" class="secondary small" data-partner-add-ad="'+p.id+'">この提携先の広告素材を登録</button>':"")+'</article>';
+ }).join(""):'<div class="empty" style="margin-top:14px">提携先はまだ登録されていません。</div>');
+ $("createNetworkPartner").onclick=openNetworkPartnerForm;
+ root.querySelectorAll("[data-network-partner-status]").forEach(select=>select.onchange=async()=>{
+  const p=partners.find(x=>x.id===select.dataset.networkPartnerStatus),next=select.value;
+  if(next==="manual_ready"&&p?.integration_type!=="manual"){alert("手動素材登録可にできるのは「手動素材登録」方式の提携先だけです。VAST / API / SDKは個別の自動接続実装が必要です。");select.value=p?.connection_status||"not_connected";return}
+  if(next==="manual_ready"&&!confirm("提携契約・広告素材の利用許諾・遷移先を確認済みですか？")){select.value=p?.connection_status||"not_connected";return}
+  select.disabled=true;
+  const {error}=await sb.from("ad_network_partners").update({connection_status:next,updated_at:new Date().toISOString()}).eq("id",p.id);
+  if(error){alert("状態を更新できませんでした: "+error.message);select.value=p.connection_status}
+  select.disabled=false;
+  await loadAdminNetworkPartners();
+ });
+ root.querySelectorAll("[data-partner-add-ad]").forEach(button=>button.onclick=()=>openExternalAdForm(button.dataset.partnerAddAd));
+}
+function openNetworkPartnerForm(){
+ $("modalRoot").innerHTML='<div class="modalback" id="networkPartnerBack"><div class="modal"><div class="modalhead"><h2>広告ネットワーク提携先を登録</h2><button class="ghost" id="networkPartnerClose">✕</button></div><div class="notice">登録だけでは自動配信は開始されません。契約・広告素材の利用許諾を確認してください。APIキーや秘密情報は入力しないでください。</div><form id="networkPartnerForm"><div class="field"><label>提携先名 *</label><input id="networkPartnerName" maxlength="120" required></div><div class="field"><label>公式サイト（HTTPS）</label><input id="networkPartnerWebsite" type="url" placeholder="https://"></div><div class="field"><label>連携方式 *</label><select id="networkPartnerType"><option value="manual">手動素材登録</option><option value="vast">VAST（自動連携は未実装）</option><option value="api">API（自動連携は未実装）</option><option value="sdk">SDK（自動連携は未実装）</option></select></div><div class="field"><label>初期状態</label><select id="networkPartnerStatus"><option value="not_connected">未接続</option><option value="manual_ready">契約確認済み・手動素材登録可</option></select></div><label class="field" style="display:flex;gap:10px;align-items:flex-start"><input id="networkPartnerRightsConfirmed" type="checkbox" style="width:auto;margin-top:5px"><span>提携契約、広告素材の再掲載許諾、遷移先・計測条件を確認済みです。</span></label><div class="field"><label>メモ</label><textarea id="networkPartnerNotes" maxlength="1500" placeholder="契約内容、素材の使用範囲、計測方法など"></textarea></div><button class="primary" style="width:100%">提携先を保存</button><div id="networkPartnerMsg"></div></form></div></div>';
+ $("networkPartnerClose").onclick=()=>$("modalRoot").innerHTML="";
+ $("networkPartnerBack").onclick=e=>{if(e.target.id==="networkPartnerBack")$("modalRoot").innerHTML=""};
+ $("networkPartnerType").onchange=()=>{if($("networkPartnerType").value!=="manual"&&$("networkPartnerStatus").value==="manual_ready")$("networkPartnerStatus").value="not_connected"};
+ $("networkPartnerForm").onsubmit=async e=>{
+  e.preventDefault();const button=e.target.querySelector("button.primary");button.disabled=true;
+  try{
+   const name=$("networkPartnerName").value.trim(),rawWebsite=$("networkPartnerWebsite").value.trim(),website_url=rawWebsite?safeHttpsUrl(rawWebsite):null;
+   const integration_type=$("networkPartnerType").value,connection_status=$("networkPartnerStatus").value;
+   if(!name)throw new Error("提携先名を入力してください。");
+   if(rawWebsite&&!website_url)throw new Error("公式サイトはHTTPSのURLを入力してください。");
+   if(connection_status==="manual_ready"&&integration_type!=="manual")throw new Error("VAST / API / SDK方式は自動接続がまだ実装されていないため、手動素材登録可にはできません。");
+   if(connection_status==="manual_ready"&&!$("networkPartnerRightsConfirmed").checked)throw new Error("提携契約と素材の再掲載許諾を確認したうえでチェックしてください。");
+   const {error}=await sb.from("ad_network_partners").insert({name,website_url,integration_type,connection_status,notes:$("networkPartnerNotes").value.trim(),created_by:user.id});
+   if(error)throw new Error("提携先を保存できませんでした: "+error.message);
+   $("modalRoot").innerHTML="";await loadAdminNetworkPartners();
+  }catch(err){notice("networkPartnerMsg",err instanceof Error?err.message:"保存に失敗しました。","error")}
+  finally{button.disabled=false}
+ };
+}
+async function openExternalAdForm(partnerId){
+ const {data:partner,error:partnerError}=await sb.from("ad_network_partners").select("*").eq("id",partnerId).maybeSingle();
+ if(partnerError||!partner){notice("adminContent","提携先情報を取得できませんでした: "+(partnerError?.message||"該当データがありません"),"error");return}
+ if(partner.integration_type!=="manual"||partner.connection_status!=="manual_ready"){notice("adminContent","この提携先は手動素材登録の対象ではありません。契約・利用許諾と状態を確認してください。","error");return}
+ const categoryOptions=categories.slice(1).map(cat=>'<option value="'+esc(cat)+'">'+esc(cat)+'</option>').join("");
+ $("modalRoot").innerHTML='<div class="modalback" id="externalAdBack"><div class="modal"><div class="modalhead"><h2>提携広告の素材を登録</h2><button class="ghost" id="externalAdClose">✕</button></div><div class="notice">提供元と契約した広告素材・クリック計測用URLだけを登録してください。登録後は通常の広告審査を通し、承認後に指定した場所へ表示します。素材を当サイトへ再掲載できる契約か確認してください。</div><form id="externalAdForm"><div class="field"><label>提携先</label><input value="'+esc(partner.name)+'" readonly></div><div class="field"><label>キャンペーンID *</label><input id="externalCampaignId" maxlength="160" required></div><div class="field"><label>広告タイトル *</label><input id="externalAdTitle" maxlength="100" required></div><div class="field"><label>広告の表示企業・サービス名 *</label><input id="externalAdCompany" maxlength="120" required></div><div class="field"><label>カテゴリ *</label><select id="externalAdCategory">'+categoryOptions+'</select></div><div class="field"><label>商品・サービスのジャンル *</label><input id="externalAdGenre" maxlength="60" required></div><div class="field"><label>価格（円・無料/不明は0）</label><input id="externalAdPrice" type="number" min="0" step="1" value="0"></div><div class="field"><label>説明</label><textarea id="externalAdDescription" maxlength="2000"></textarea></div><div class="field"><label>クリエイティブ形式 *</label><select id="externalAdMediaType"><option value="image">画像</option><option value="video">動画</option></select></div><div class="field"><label>画像URL / MP4・WebM動画の直接URL（HTTPS） *</label><input id="externalAdMediaUrl" type="url" inputmode="url" placeholder="https://" required><small class="muted">VASTタグやAPIレスポンスURLではなく、表示可能な画像・動画ファイルのURLを入力してください。</small></div><div class="field"><label>クリック先・計測用URL（HTTPS） *</label><input id="externalAdTargetUrl" type="url" inputmode="url" placeholder="https://" required></div><div class="field"><label>掲載場所 *</label><select id="externalAdPlacement"><option value="all">ホーム・検索・リール（動画のみ）</option><option value="feed">ホームフィード</option><option value="search">検索結果</option><option value="reels">リール（動画のみ）</option></select></div><button class="primary" style="width:100%">審査に提出</button><div id="externalAdMsg"></div></form></div></div>';
+ $("externalAdClose").onclick=()=>$("modalRoot").innerHTML="";
+ $("externalAdBack").onclick=e=>{if(e.target.id==="externalAdBack")$("modalRoot").innerHTML=""};
+ $("externalAdForm").onsubmit=async e=>{
+  e.preventDefault();const button=e.target.querySelector("button.primary");button.disabled=true;
+  try{
+   const title=$("externalAdTitle").value.trim(),company_name=$("externalAdCompany").value.trim(),campaign=$("externalCampaignId").value.trim();
+   const media_url=safeHttpsUrl($("externalAdMediaUrl").value.trim()),target_url=safeHttpsUrl($("externalAdTargetUrl").value.trim());
+   const media_type=$("externalAdMediaType").value,placement=$("externalAdPlacement").value,price=Number($("externalAdPrice").value||0);
+   if(!title||!company_name||!campaign||!$("externalAdGenre").value.trim())throw new Error("必須項目をすべて入力してください。");
+   if(!media_url||!target_url)throw new Error("素材URLとクリック先URLはHTTPSで始まる正しいURLを入力してください。");
+   if(placement==="reels"&&media_type!=="video")throw new Error("リールへの掲載には動画素材を選択してください。");
+   if(!Number.isFinite(price)||price<0||!Number.isInteger(price))throw new Error("価格は0以上の整数で入力してください。");
+   const {error}=await sb.from("ads").insert({
+    owner_id:user.id,title,company_name,category:$("externalAdCategory").value,
+    product_genre:$("externalAdGenre").value.trim(),price,
+    description:$("externalAdDescription").value.trim(),target_url,media_url,media_type,
+    status:"pending",source_type:"network",placement,
+    network_partner_id:partner.id,external_provider:partner.name,external_campaign_id:campaign
+   });
+   if(error)throw new Error("提携広告を保存できませんでした: "+error.message);
+   $("modalRoot").innerHTML="";
+   notice("adminContent","提携広告を審査待ちに登録しました。承認するまで利用者には表示されません。","success");
+   await loadAdminAds();
+  }catch(err){notice("externalAdMsg",err instanceof Error?err.message:"保存に失敗しました。","error")}
+  finally{button.disabled=false}
+ };
+}
+
 async function loadAdminAdReports(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
  root.innerHTML='<p class="muted">広告通報を読み込み中…</p>';
@@ -790,7 +915,7 @@ function filteredAds(){
  const max=$("maxPrice")?.value===""?null:Number($("maxPrice").value);
  const list=ads.filter(a=>{
   const searchable=[a.title,a.company_name,a.description,a.category,a.product_genre].map(x=>String(x||"")).join(" ").toLowerCase();
-  return (activeCategory==="すべて"||a.category===activeCategory)
+  return placementMatches(a,"search")&&(activeCategory==="すべて"||a.category===activeCategory)
    &&(!searchText||searchable.includes(searchText.toLowerCase()))
    &&(!company||String(a.company_name||"").toLowerCase().includes(company))
    &&(min===null||Number(a.price||0)>=min)
@@ -811,7 +936,7 @@ function socialIcon(type,active=false){
  if(type==="bookmark")return '<svg '+common+'><path d="M6.2 3.5h11.6v17l-5.8-3.8-5.8 3.8v-17Z" fill="'+(active?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
  return '<svg '+common+'><path d="M17.5 7.5H21V4M21 7.5l-4.2-4.2A7.1 7.1 0 0 0 4.5 7M6.5 16.5H3V20M3 16.5l4.2 4.2A7.1 7.1 0 0 0 19.5 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
-function adCard(a){const media=a.media_url?(a.media_type==="video"?'<video src="'+esc(a.media_url)+'" muted playsinline controls></video>':'<img src="'+esc(a.media_url)+'" alt="広告画像" loading="lazy">'):'<span>'+(esc(a.icon)||"✦")+'</span>';return '<article class="card social-ad-card"><div class="social-ad-label"><span class="tag">広告</span></div><div class="social-ad-media">'+media+'</div><div class="social-ad-actions"><button class="social-icon-action '+(favorites.has(a.id)?"is-active":"") +'" data-fav="'+a.id+'" aria-label="お気に入り" title="お気に入り">'+socialIcon("heart",favorites.has(a.id))+'</button><button class="social-icon-action" data-comments="'+a.id+'" aria-label="口コミ" title="口コミ">'+socialIcon("comment")+'</button><button class="social-icon-action '+(adSaves.has(a.id)?"is-active":"") +'" data-save="'+a.id+'" aria-label="保存" title="保存">'+socialIcon("bookmark",adSaves.has(a.id))+'</button><button class="social-icon-action" data-repost="'+a.id+'" aria-label="リポスト" title="リポスト">'+socialIcon("repost")+'</button><button class="primary small social-detail" data-open="'+a.id+'">詳細を見る</button></div></article>'}
+function adCard(a){const media=a.media_url?(a.media_type==="video"?'<video src="'+esc(a.media_url)+'" muted playsinline controls></video>':'<img src="'+esc(a.media_url)+'" alt="広告画像" loading="lazy">'):'<span>'+(esc(a.icon)||"✦")+'</span>';return '<article class="card social-ad-card"><div class="social-ad-label"><span class="tag">'+(isNetworkAd(a)?"提携広告":"広告")+'</span></div><div class="social-ad-media">'+media+'</div><div class="social-ad-actions"><button class="social-icon-action '+(favorites.has(a.id)?"is-active":"") +'" data-fav="'+a.id+'" aria-label="お気に入り" title="お気に入り">'+socialIcon("heart",favorites.has(a.id))+'</button><button class="social-icon-action" data-comments="'+a.id+'" aria-label="口コミ" title="口コミ">'+socialIcon("comment")+'</button><button class="social-icon-action '+(adSaves.has(a.id)?"is-active":"") +'" data-save="'+a.id+'" aria-label="保存" title="保存">'+socialIcon("bookmark",adSaves.has(a.id))+'</button><button class="social-icon-action" data-repost="'+a.id+'" aria-label="リポスト" title="リポスト">'+socialIcon("repost")+'</button><button class="primary small social-detail" data-open="'+a.id+'">詳細を見る</button></div></article>'}
 function wireCards(root){root.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openAd(b.dataset.open));root.querySelectorAll("[data-comments]").forEach(b=>b.onclick=()=>openAdComments(b.dataset.comments));root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>toggleAdMark("ad_saves",adSaves,b.dataset.save));root.querySelectorAll("[data-repost]").forEach(b=>b.onclick=()=>openCommunityComposerWithAd(b.dataset.repost))}
 function openCommunityComposerWithAd(id){if(!user){openAuth();return}const a=ads.find(x=>x.id===id);if(!a)return;pendingCommunityAdId=id;$("communityTitle").value="";$("communityProduct").value=a.title;$("communityBody").value="";$("communityComposerAdPreview").innerHTML='<div class="community-ad-attachment"><b>リポストする広告</b><div>'+esc(a.title)+'</div><small>'+esc(a.company_name||"")+'</small></div>';$("communityComposerAdPreview").classList.remove("hidden");$("communityComposer").classList.remove("hidden");document.body.style.overflow="hidden";if(typeof showPage==="function")showPage("community");pushOverlayHistory();setTimeout(()=>$("communityTitle").focus(),80)}
 async function toggleAdMark(table,set,id){if(!user){openAuth();return}if(set.has(id)){const {error}=await sb.from(table).delete().eq("ad_id",id).eq("user_id",user.id);if(error){alert("変更を保存できませんでした。");return}set.delete(id)}else{const {error}=await sb.from(table).insert({ad_id:id,user_id:user.id});if(error){alert("変更を保存できませんでした。");return}set.add(id)}renderAds();renderHomeFeed();if(currentPage==="savedAds")renderSavedAdsPage();if(currentPage==="community")renderCommunityFeed();if(currentPage==="reels")syncReelActionState(id)}
@@ -917,8 +1042,21 @@ async function renderHistory(){
  root.innerHTML=list.length?list.map(adCard).join(""):'<div class="empty" style="grid-column:1/-1">現在公開されている広告の履歴はありません。</div>';wireCards(root);
 }
 
-function safeReelMediaUrl(value){
- try{const url=new URL(String(value||""),window.location.href);return url.protocol==="https:"&&url.hostname==="dkznwhuxqmnhaenvsetb.supabase.co"&&url.pathname.startsWith("/storage/v1/object/public/ad-media/")?url.href:""}catch{return ""}
+function safeReelMediaUrl(value,ad=null){
+ try{
+  const url=new URL(String(value||""),window.location.href);
+  if(url.protocol!=="https:"||url.username||url.password)return "";
+  if(isNetworkAd(ad)){
+   if(["localhost","127.0.0.1","::1"].includes(url.hostname))return "";
+   return url.href;
+  }
+  return url.hostname==="dkznwhuxqmnhaenvsetb.supabase.co"&&url.pathname.startsWith("/storage/v1/object/public/ad-media/")?url.href:"";
+ }catch{return ""}
+}
+function reelCompanyMarkup(ad,company){
+ if(isNetworkAd(ad))return '<span>'+esc(company)+'</span>';
+ if(ad.owner_id)return '<button type="button" class="reel-company-link" data-reel-company="'+ad.id+'" data-owner-id="'+esc(ad.owner_id)+'" data-company-name="'+esc(company)+'">'+esc(company)+'</button>';
+ return '<span>'+esc(company)+'</span>';
 }
 function pauseReelVideos(){
  if(reelObserver){reelObserver.disconnect();reelObserver=null}
@@ -970,7 +1108,7 @@ function wireReelActions(root){
 function renderReels(){
  const root=$("reelFeed");if(!root)return;
  pauseReelVideos();
- const videos=ads.filter(a=>a.status==="approved"&&a.media_type==="video"&&safeReelMediaUrl(a.media_url)).sort((a,b)=>{
+ const videos=ads.filter(a=>a.status==="approved"&&a.media_type==="video"&&placementMatches(a,"reels")&&safeReelMediaUrl(a.media_url,a)).sort((a,b)=>{
   const interests=profile?.interests||[];
   return Number(interests.includes(b.category))-Number(interests.includes(a.category))||(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
  });
@@ -983,8 +1121,8 @@ function renderReels(){
  }
  root.classList.remove("reel-feed-empty");
  root.innerHTML=videos.map(a=>{
-  const mediaUrl=safeReelMediaUrl(a.media_url),isFavorite=favorites.has(a.id),isSaved=adSaves.has(a.id),company=a.company_name||"掲載企業";
-  return '<article class="reel-item" data-reel-item="'+a.id+'"><video data-reel-video="'+a.id+'" src="'+esc(mediaUrl)+'" autoplay muted loop playsinline preload="none" aria-label="'+esc(a.title)+'"></video><div class="reel-topbar"><strong>リール</strong><button type="button" class="reel-sound-button" data-reel-mute="'+a.id+'">音声 ON</button></div><div class="reel-play-indicator" aria-hidden="true">▶</div><div class="reel-overlay"><div class="reel-copy"><span class="tag reel-ad-label">動画広告</span><div class="reel-title">'+esc(a.title)+'</div><div class="reel-meta">'+(a.owner_id?'<button type="button" class="reel-company-link" data-reel-company="'+a.id+'" data-owner-id="'+esc(a.owner_id)+'" data-company-name="'+esc(company)+'">'+esc(company)+'</button>':'<span>'+esc(company)+'</span>')+'<span> · '+esc(a.category||"その他")+'</span></div><p class="reel-description">'+esc(a.description||"")+'</p><div class="reel-price">'+yen(a.price)+'</div><button type="button" class="primary small reel-action" data-reel-open="'+a.id+'">広告の詳細を見る</button></div><div class="reel-actions"><button type="button" class="reel-action-button '+(isFavorite?"is-active":"")+'" data-reel-fav="'+a.id+'" aria-label="お気に入り" aria-pressed="'+isFavorite+'">'+socialIcon("heart",isFavorite)+'<span>お気に入り</span></button><button type="button" class="reel-action-button" data-reel-comments="'+a.id+'" aria-label="口コミを見る">'+socialIcon("comment")+'<span>口コミ</span></button><button type="button" class="reel-action-button '+(isSaved?"is-active":"")+'" data-reel-save="'+a.id+'" aria-label="広告を保存" aria-pressed="'+isSaved+'">'+socialIcon("bookmark",isSaved)+'<span>保存</span></button><button type="button" class="reel-action-button" data-reel-repost="'+a.id+'" aria-label="コミュニティで紹介">'+socialIcon("repost")+'<span>紹介</span></button></div></div></article>';
+  const mediaUrl=safeReelMediaUrl(a.media_url,a),isFavorite=favorites.has(a.id),isSaved=adSaves.has(a.id),company=a.company_name||"掲載企業";
+  return '<article class="reel-item" data-reel-item="'+a.id+'"><video data-reel-video="'+a.id+'" src="'+esc(mediaUrl)+'" autoplay muted loop playsinline preload="none" aria-label="'+esc(a.title)+'"></video><div class="reel-topbar"><strong>リール</strong><button type="button" class="reel-sound-button" data-reel-mute="'+a.id+'">音声 ON</button></div><div class="reel-play-indicator" aria-hidden="true">▶</div><div class="reel-overlay"><div class="reel-copy"><span class="tag reel-ad-label">'+(isNetworkAd(a)?"提携動画広告":"動画広告")+'</span><div class="reel-title">'+esc(a.title)+'</div><div class="reel-meta">'+reelCompanyMarkup(a,company)+'<span> · '+esc(a.category||"その他")+'</span></div><p class="reel-description">'+esc(a.description||"")+'</p><div class="reel-price">'+yen(a.price)+'</div><button type="button" class="primary small reel-action" data-reel-open="'+a.id+'">広告の詳細を見る</button></div><div class="reel-actions"><button type="button" class="reel-action-button '+(isFavorite?"is-active":"")+'" data-reel-fav="'+a.id+'" aria-label="お気に入り" aria-pressed="'+isFavorite+'">'+socialIcon("heart",isFavorite)+'<span>お気に入り</span></button><button type="button" class="reel-action-button" data-reel-comments="'+a.id+'" aria-label="口コミを見る">'+socialIcon("comment")+'<span>口コミ</span></button><button type="button" class="reel-action-button '+(isSaved?"is-active":"")+'" data-reel-save="'+a.id+'" aria-label="広告を保存" aria-pressed="'+isSaved+'">'+socialIcon("bookmark",isSaved)+'<span>保存</span></button><button type="button" class="reel-action-button" data-reel-repost="'+a.id+'" aria-label="コミュニティで紹介">'+socialIcon("repost")+'<span>紹介</span></button></div></div></article>';
  }).join("");
  wireReelActions(root);bindReelPlayback(root);
 }
@@ -1040,7 +1178,7 @@ async function renderCompanyProfilePage(){
  const description=companyData?.description||"";
  const website=companyData?.website_url||"";
  const safeWebsite=(()=>{try{const u=new URL(website);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}})();
- const companyAds=ads.filter(x=>x.owner_id===ownerId&&x.status==="approved");
+ const companyAds=ads.filter(x=>x.owner_id===ownerId&&x.status==="approved"&&x.source_type!=="network"&&placementMatches(x,"profile"));
  let isFollowed=false;
  if(user){
   const {data,error}=await sb.from("user_company_follows").select("id").eq("user_id",user.id).eq("company_user_id",ownerId).maybeSingle();
@@ -1092,11 +1230,13 @@ async function renderCompanyProfilePage(){
 }
 async function openAd(id){
  const a=ads.find(x=>x.id===id);if(!a)return;
+ const targetUrl=safeHttpsUrl(a.target_url);
  const openedFromReels=currentPage==="reels";if(openedFromReels)pauseReelVideos();
  if(user){if(openedFromReels)recordReelImpression(id);else{await sb.rpc("record_ad_event",{p_ad_id:id,p_event:"view"});await sb.from("ad_history").insert({user_id:user.id,ad_id:id})}}
  const media=a.media_url?(a.media_type==="video"?'<video src="'+esc(a.media_url)+'" controls playsinline style="width:100%;max-height:280px;border-radius:12px"></video>':'<img src="'+esc(a.media_url)+'" alt="'+esc(a.title)+'" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px">'):'';
- const companyLink=a.owner_id?'<button type="button" class="ghost small" id="companyProfileLink" style="padding:2px 4px;text-decoration:underline;text-underline-offset:3px">'+esc(a.company_name||"企業プロフィール")+'</button>':esc(a.company_name||"企業");
- $("modalRoot").innerHTML='<div class="modalback" id="back"><div class="modal"><div class="modalhead"><h2>'+esc(a.title)+'</h2><button class="ghost" id="closeModal">✕</button></div>'+media+'<p class="muted">企業：'+companyLink+' · '+esc(a.category)+'</p><p style="line-height:1.8">'+esc(a.description||"")+'</p><h3>'+yen(a.price)+'</h3><div class="notice">広告主が掲載した情報です。購入・契約前にリンク先で詳細をご確認ください。</div>'+(user?'<button class="ghost small" id="reportAdBtn">この広告を報告</button>':'')+'<div class="adfoot"><button class="secondary" id="modalFav">'+(favorites.has(id)?"♥ お気に入り済み":"♡ お気に入り")+'</button>'+(a.target_url?'<a class="primary" style="text-decoration:none" id="targetLink" href="'+esc(a.target_url)+'" target="_blank" rel="noopener">企業サイトを見る ↗</a>':'')+'</div></div></div>';
+ const companyLink=isNetworkAd(a)?esc(a.company_name||"提携事業者"):(a.owner_id?'<button type="button" class="ghost small" id="companyProfileLink" style="padding:2px 4px;text-decoration:underline;text-underline-offset:3px">'+esc(a.company_name||"企業プロフィール")+'</button>':esc(a.company_name||"企業"));
+ const sourceLabel=isNetworkAd(a)?"提携広告":"企業広告";
+ $("modalRoot").innerHTML='<div class="modalback" id="back"><div class="modal"><div class="modalhead"><h2>'+esc(a.title)+'</h2><button class="ghost" id="closeModal">✕</button></div>'+media+'<p class="muted">'+sourceLabel+' · '+companyLink+' · '+esc(a.category)+'</p><p style="line-height:1.8">'+esc(a.description||"")+'</p><h3>'+yen(a.price)+'</h3><div class="notice">広告として掲載された情報です。購入・契約前にリンク先で詳細をご確認ください。</div>'+(user?'<button class="ghost small" id="reportAdBtn">この広告を報告</button>':'')+'<div class="adfoot"><button class="secondary" id="modalFav">'+(favorites.has(id)?"♥ お気に入り済み":"♡ お気に入り")+'</button>'+(targetUrl?'<a class="primary" style="text-decoration:none" id="targetLink" href="'+esc(targetUrl)+'" target="_blank" rel="noopener noreferrer">広告の掲載元ページを見る ↗</a>':'')+'</div></div></div>';
  pushOverlayHistory();
  const closeAdModal=()=>{if(closeOverlayHistory())return;$("modalRoot").innerHTML="";if(openedFromReels&&!document.hidden)bindReelPlayback($("reelFeed"))};$("closeModal").onclick=closeAdModal;$("back").onclick=e=>{if(e.target.id==="back")closeAdModal()};
  const companyProfileLink=$("companyProfileLink");if(companyProfileLink)companyProfileLink.onclick=()=>{clearOverlayHistoryForNavigation();openCompanyProfile(a.owner_id,a.company_name,id)};
@@ -1108,7 +1248,7 @@ async function openAd(id){
 function showPasswordRecoveryForm(){ $("modalRoot").innerHTML='<div class="modalback" id="recoveryBack"><div class="modal authbox"><div class="modalhead"><h2>新しいパスワードを設定</h2><button class="ghost" id="recoveryClose">✕</button></div><p class="muted">新しいパスワードを入力してください。</p><form id="recoveryForm"><div class="field"><label>新しいパスワード</label><input type="password" id="recoveryPass" minlength="6" required autocomplete="new-password"></div><div class="field"><label>新しいパスワード（確認）</label><input type="password" id="recoveryPassConfirm" minlength="6" required autocomplete="new-password"></div><button class="primary" style="width:100%">パスワードを更新</button><div id="recoveryMsg"></div></form></div></div>'; pushOverlayHistory(); const closeRecovery=()=>{if(closeOverlayHistory())return;$("modalRoot").innerHTML=""}; $("recoveryClose").onclick=closeRecovery; $("recoveryBack").onclick=e=>{if(e.target.id==="recoveryBack")closeRecovery()}; $("recoveryForm").onsubmit=async e=>{e.preventDefault();const p=$("recoveryPass").value;if(p!==$("recoveryPassConfirm").value){notice("recoveryMsg","確認用パスワードが一致しません。","error");return}const b=e.target.querySelector("button");b.disabled=true;b.textContent="更新中…";const {error}=await sb.auth.updateUser({password:p});b.disabled=false;b.textContent="パスワードを更新";if(error){notice("recoveryMsg","更新できませんでした: "+error.message,"error");return}notice("recoveryMsg","パスワードを更新しました。新しいパスワードでログインできます。","success");setTimeout(()=>{closeOverlayHistory();$("modalRoot").innerHTML="";sb.auth.signOut()},1200)}}
 function openAuth(){if(user){showPage("business");return}if(currentPage==="reels")pauseReelVideos();$("modalRoot").innerHTML='<div class="modalback" id="authBack"><div class="modal authbox"><div class="modalhead"><h2 id="authTitle">ログイン</h2><button class="ghost" id="authClose">✕</button></div><div class="tabs"><button class="secondary" id="loginTab">ログイン</button><button class="ghost" id="signupTab">新規登録</button></div><form id="authForm"><div class="field"><label>メールアドレス</label><input type="email" id="authEmail" required autocomplete="email"></div><div class="field"><label>パスワード</label><input type="password" id="authPass" required minlength="6" autocomplete="current-password"></div><button type="button" class="ghost small" id="forgotPassword" style="padding:4px 0;margin:0 0 12px">パスワードを忘れた方</button><div class="field hidden" id="nameField"><label>表示名</label><input id="authName" maxlength="60"></div><button class="primary" style="width:100%" id="authSubmit">ログイン</button><div id="authMsg"></div></form></div></div>';pushOverlayHistory();let mode="login";const setMode=m=>{mode=m;$("authTitle").textContent=m==="login"?"ログイン":"新規登録";$("authSubmit").textContent=m==="login"?"ログイン":"アカウントを作成";$("nameField").classList.toggle("hidden",m==="login");$("authPass").autocomplete=m==="login"?"current-password":"new-password"}; $("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("forgotPassword").onclick=async()=>{const email=$("authEmail").value.trim();if(!email){notice("authMsg","先に登録したメールアドレスを入力してください。","error");$("authEmail").focus();return}const b=$("forgotPassword");b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:APP_URL});b.disabled=false;if(error){notice("authMsg","再設定メールを送信できませんでした: "+error.message,"error");return}notice("authMsg","パスワード再設定用のメールを送信しました。受信トレイと迷惑メールをご確認ください。","success")};const closeAuthModal=()=>{if(closeOverlayHistory())return;$("modalRoot").innerHTML="";if(currentPage==="reels"&&!document.hidden)bindReelPlayback($("reelFeed"))};$("authClose").onclick=closeAuthModal;$("authBack").onclick=e=>{if(e.target.id==="authBack")closeAuthModal()};$("authForm").onsubmit=async e=>{e.preventDefault();const submit=$("authSubmit");submit.disabled=true;submit.textContent=mode==="login"?"ログイン中…":"登録中…";const email=$("authEmail").value.trim();let result;try{if(mode==="login"){result=await sb.auth.signInWithPassword({email,password:$("authPass").value})}else{result=await sb.auth.signUp({email,password:$("authPass").value,options:{data:{display_name:$("authName").value.trim()},emailRedirectTo:APP_URL}})}if(result.error){notice("authMsg",result.error.message,"error");return}if(mode==="signup"&&!result.data.session){if(result.data.user&&Array.isArray(result.data.user.identities)&&result.data.user.identities.length===0){notice("authMsg","このメールアドレスは既に登録されている可能性があります。「ログイン」をお試しください。パスワードが分からない場合は、運営者にお問い合わせください。","error")}else{notice("authMsg","登録受付が完了しました。確認メールが届いた場合は、メール内のリンクを開いて登録を完了してください。メールが届かない場合は迷惑メールも確認してください。","success")}return}closeOverlayHistory();$("modalRoot").innerHTML="";await refreshUser();await loadAds()}catch(err){console.error("Authentication error:",err);notice("authMsg","通信中にエラーが発生しました。通信環境を確認して、もう一度お試しください。","error")}finally{submit.disabled=false;submit.textContent=mode==="login"?"ログイン":"アカウントを作成"}}}
 function renderBusinessDashboard(){
- $("businessContent").innerHTML='<div class="panel"><div class="help-line"><h3 style="margin:0">広告主ダッシュボード</h3><button type="button" class="secondary small help-toggle" aria-label="広告主ダッシュボードの説明" aria-expanded="false" data-help="dashboardHelp">?</button></div><p id="dashboardHelp" class="muted help-text hidden">投稿した広告と審査状況を確認できます。掲載中の広告も、ここから取り下げられます。閲覧数・クリック数はログイン中の利用者による記録です。</p><div id="businessAds"></div><button class="primary" id="newAd">＋ 広告を登録する</button><div id="businessMsg"></div></div>';
+ $("businessContent").innerHTML='<div class="panel"><div class="help-line"><h3 style="margin:0">広告主ダッシュボード</h3><button type="button" class="secondary small help-toggle" aria-label="広告主ダッシュボードの説明" aria-expanded="false" data-help="dashboardHelp">?</button></div><p id="dashboardHelp" class="muted help-text hidden">画像広告はホーム・検索に、動画広告は審査後にリールへ掲載されます。投稿後は審査状況と閲覧・クリック数を確認できます。</p><div class="notice business-format-guide"><strong>広告の掲載方法</strong><br>・画像を登録すると「通常広告」としてホーム・検索に掲載<br>・MP4 / WebM動画を登録すると、審査後に「リール」に掲載<br>・送信後は審査待ちとなり、運営者が承認すると公開されます</div><div id="businessAds"></div><button class="primary" id="newAd">＋ 広告を登録する</button><div id="businessMsg"></div></div>';
  const help=$("businessContent").querySelector("[data-help=dashboardHelp]");
  help.onclick=()=>{};const toggle=$("businessContent").querySelector("[data-help=dashboardHelp]");
  toggle.onclick=()=>{const target=$(toggle.dataset.help);const opening=target.classList.contains("hidden");target.classList.toggle("hidden");toggle.setAttribute("aria-expanded",String(opening))};
@@ -1138,7 +1278,7 @@ async function renderBusiness(){
 }
 async function notifyApplication(id){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SUPABASE_URL+"/functions/v1/business-review",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"notify",application_id:id})});let j={};try{j=await r.json()}catch{}if(!r.ok){notice("businessMsg",j.error||"通知メールを送信できませんでした。","error")}else notice("businessMsg","審査通知メールを送信しました。受信トレイをご確認ください。","success")}
 async function loadBusinessAds(){
- const {data,error}=await sb.from("ads").select("*").eq("owner_id",user.id).order("created_at",{ascending:false});
+ const {data,error}=await sb.from("ads").select("*").eq("owner_id",user.id).eq("source_type","direct").order("created_at",{ascending:false});
  const root=$("businessAds");if(!root)return;
  if(error){root.innerHTML='<p class="notice error">広告の審査状況を取得できませんでした。再読み込みしてください。</p>';return}
  businessAdsCache=data||[];
@@ -1149,7 +1289,7 @@ async function loadBusinessAds(){
   const resend=a.status==="pending"?'<button class="ghost small" data-resend-ad="'+a.id+'">受付メール再送</button>':"";
   const edit=["pending","approved","rejected"].includes(a.status)?'<button class="secondary small" data-edit-ad="'+a.id+'">編集</button>':"";
   const cancel=["pending","approved","rejected"].includes(a.status)?'<button class="danger small" data-cancel-ad="'+a.id+'">'+(a.status==="approved"?"掲載を取り下げる":"申請を取り消す")+'</button>':"";
-  const stats='<div class="stats-mini">閲覧 '+Number(a.views||0).toLocaleString("ja-JP")+' 回 ・ クリック '+Number(a.clicks||0).toLocaleString("ja-JP")+' 回</div>';
+  const formatLabel=a.media_type==="video"?"動画リール":"通常広告";const stats='<div class="stats-mini">種別：'+formatLabel+' ・ 閲覧 '+Number(a.views||0).toLocaleString("ja-JP")+' 回 ・ クリック '+Number(a.clicks||0).toLocaleString("ja-JP")+' 回</div>';
   return '<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>'+esc(a.title)+'</strong><div class="muted" style="font-size:13px">'+detail+'</div>'+stats+'</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">'+state+'</span>'+resend+edit+cancel+'</div></div></div>';
  }).join(""):'<p class="muted">まだ広告は登録されていません。</p>');
  root.querySelectorAll("[data-help]").forEach(button=>button.onclick=()=>{const target=$(button.dataset.help);const opening=target.classList.contains("hidden");target.classList.toggle("hidden");button.setAttribute("aria-expanded",String(opening))});
@@ -1165,18 +1305,28 @@ async function loadBusinessAds(){
   await loadBusinessAds();
  });
 }
+function storagePathFromAdMediaUrl(value){
+ try{
+  const url=new URL(String(value||""));
+  const prefix="/storage/v1/object/public/ad-media/";
+  if(url.hostname!=="dkznwhuxqmnhaenvsetb.supabase.co"||url.protocol!=="https:"||!url.pathname.startsWith(prefix))return null;
+  const path=decodeURIComponent(url.pathname.slice(prefix.length));
+  return path.includes("..")?null:path;
+ }catch{return null}
+}
 function openAdForm(editId=null){
  const editing=editId?businessAdsCache.find(a=>a.id===editId):null;
  const canonicalCompanyName=companyProfileData?.company_name||companyProfileName||editing?.company_name||"";
+ if(!user){openAuth();return}
  if(editId&&!editing){notice("businessMsg","編集する広告が見つかりません。","error");return}
- if(editing?.status==="cancelled"||editing?.status==="paused"){notice("businessMsg","この広告は編集できない状態です。","error");return}
+ if(editing?.source_type==="network"||editing?.status==="cancelled"||editing?.status==="paused"){notice("businessMsg","この広告は編集できない状態です。","error");return}
  const options=categories.slice(1).map(cat=>'<option value="'+esc(cat)+'" '+(editing?.category===cat?"selected":"")+'>'+esc(cat)+'</option>').join("");
- $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>'+(editing?'広告情報を編集':'広告を登録')+'</h2><button class="ghost" id="adClose">✕</button></div>'+(editing?.status==="approved"?'<div class="notice">編集内容を送信すると、現在の広告はいったん非公開になり、再審査後に再掲載されます。</div>':'')+'<form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required value="'+esc(editing?.title||"")+'"></div><div class="field"><label>掲載企業（企業プロフィールから自動反映）</label><input id="adCompany" maxlength="120" value="'+esc(canonicalCompanyName)+'" readonly><span class="muted" style="font-size:12px">企業名を変更する場合は、企業プロフィールを編集してください。</span></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+options+'</select></div><div class="field"><label>商品・サービスのジャンル *</label><input id="adProductGenre" maxlength="60" required placeholder="例：イヤホン、医療保険、ソファ" value="'+esc(editing?.product_genre||editing?.category||"")+'"><span class="muted" style="font-size:12px">利用者がこのジャンルをフォローすると、商品タブに広告が表示されます。</span></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="'+Number(editing?.price||0)+'"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000">'+esc(editing?.description||"")+'</textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://" value="'+esc(editing?.target_url||"")+'"></div><div class="field"><label>画像または動画（変更する場合のみ選択）</label><input id="adMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><div id="adMediaPreview" class="notice">'+(editing?.media_url?'現在のメディアを使用します。新しいファイルを選ぶと差し替えます。':'画像・動画はまだ選択されていません。')+'</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">'+(editing?'変更を保存して再審査へ':'審査に提出する')+'</button><div id="adMsg"></div></form></div></div>';
+ $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>'+(editing?'広告情報を編集':'広告を登録')+'</h2><button class="ghost" id="adClose">✕</button></div><div class="notice"><strong>画像広告と動画リールの違い</strong><br>画像を添付：通常広告としてホーム・検索に掲載<br>MP4 / WebM動画を添付：審査後にリールへ掲載<br>ファイルを添付しなくても広告情報のみで申請できます。</div>'+(editing?.status==="approved"?'<div class="notice">編集内容を送信すると、現在の広告はいったん非公開になり、再審査後に再掲載されます。</div>':'')+'<form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required value="'+esc(editing?.title||"")+'"></div><div class="field"><label>掲載企業</label><input id="adCompany" maxlength="120" value="'+esc(canonicalCompanyName)+'" readonly><span class="muted" style="font-size:12px">企業名は承認済みの企業プロフィールから反映されます。</span></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+options+'</select></div><div class="field"><label>商品・サービスのジャンル *</label><input id="adProductGenre" maxlength="60" required placeholder="例：イヤホン、学習サービス、ソファ" value="'+esc(editing?.product_genre||editing?.category||"")+'"></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" step="1" value="'+Number(editing?.price||0)+'"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000">'+esc(editing?.description||"")+'</textarea></div><div class="field"><label>公式ページURL（HTTPS）</label><input id="adUrl" type="url" inputmode="url" placeholder="https://" value="'+esc(editing?.target_url||"")+'"></div><div class="field"><label>画像または動画（変更する場合のみ選択）</label><input id="adMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><div id="adMediaPreview" class="notice">'+(editing?.media_url?'現在のメディアを使用します。新しいファイルを選ぶと差し替えます。':'画像・動画はまだ選択されていません。')+'</div><button type="button" class="secondary small" id="removeAdMedia" disabled>今回選択したファイルを取り消す</button></div><p class="muted" style="font-size:12px">対応形式：JPEG / PNG / WebP / GIF / MP4 / WebM。1ファイル25MB以下。</p><button class="primary" style="width:100%">'+(editing?'変更を保存して再審査へ':'審査に提出する')+'</button><div id="adMsg"></div></form></div></div>';
  $("adClose").onclick=()=>$("modalRoot").innerHTML="";
  $("adBack").onclick=e=>{if(e.target.id==="adBack")$("modalRoot").innerHTML=""};
  let previewUrl=null;
  $("adMedia").onchange=()=>{
-  const file=$("adMedia").files[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
+  const file=$("adMedia").files?.[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
   if(!file){preview.textContent=editing?.media_url?"現在のメディアを使用します。":"画像・動画は選択されていません。";remove.disabled=true;return}
   previewUrl=URL.createObjectURL(file);
@@ -1190,34 +1340,60 @@ function openAdForm(editId=null){
   $("removeAdMedia").disabled=true;
  };
  $("adForm").onsubmit=async e=>{
-  e.preventDefault();const btn=e.target.querySelector("button.primary");btn.disabled=true;
-  let media_url=editing?.media_url||null,media_type=editing?.media_type||null;const file=$("adMedia").files[0];
-  if(file){
-   if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)){notice("adMsg","画像はJPEG・PNG・WebP・GIF、動画はMP4・WebM形式にしてください。","error");btn.disabled=false;return}if(file.size>25*1024*1024){notice("adMsg","ファイルは25MB以下にしてください。","error");btn.disabled=false;return}
-   media_type=file.type.startsWith("video/")?"video":"image";
-   const path=user.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const up=await sb.storage.from("ad-media").upload(path,file,{contentType:file.type,upsert:false});
-   if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}
-   media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
+  e.preventDefault();
+  const btn=e.target.querySelector("button.primary");if(btn.disabled)return;
+  btn.disabled=true;
+  let uploadedPath=null,databaseSaved=false;
+  try{
+   const title=$("adTitle").value.trim(),genre=$("adProductGenre").value.trim(),rawTarget=$("adUrl").value.trim();
+   if(!title||!genre)throw new Error("広告タイトルと商品・サービスのジャンルを入力してください。");
+   const target_url=rawTarget?safeHttpsUrl(rawTarget):null;
+   if(rawTarget&&!target_url)throw new Error("公式ページURLはHTTPSで始まる正しいURLを入力してください。");
+   const priceRaw=$("adPrice").value,price=priceRaw===""?0:Number(priceRaw);
+   if(!Number.isFinite(price)||price<0||!Number.isInteger(price))throw new Error("価格は0以上の整数で入力してください。");
+   let media_url=editing?.media_url||null,media_type=editing?.media_type||null;
+   const file=$("adMedia").files?.[0];
+   if(file){
+    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
+    if(!allowed.includes(file.type))throw new Error("画像はJPEG・PNG・WebP・GIF、動画はMP4・WebM形式にしてください。");
+    if(file.size>25*1024*1024)throw new Error("ファイルは25MB以下にしてください。");
+    media_type=file.type.startsWith("video/")?"video":"image";
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"creative";
+    uploadedPath=user.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const up=await sb.storage.from("ad-media").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+    if(up.error)throw new Error("メディアをアップロードできませんでした: "+up.error.message);
+    media_url=sb.storage.from("ad-media").getPublicUrl(uploadedPath).data.publicUrl;
+   }
+   const payload={title,company_name:companyProfileData?.company_name||companyProfileName||$("adCompany").value.trim()||editing?.company_name,category:$("adCategory").value,product_genre:genre,price,description:$("adDescription").value.trim(),target_url,media_url,media_type,status:"pending",source_type:"direct",placement:"all",network_partner_id:null,external_provider:null,external_campaign_id:null};
+   let savedId=null,saveError=null;
+   if(editing){
+    const result=await sb.from("ads").update(payload).eq("id",editing.id).eq("owner_id",user.id).eq("source_type","direct").in("status",["pending","approved","rejected"]).select("id").maybeSingle();
+    savedId=result.data?.id||null;saveError=result.error||(!result.data?new Error("この広告は編集できない状態です。ページを再読み込みして確認してください。"):null);
+   }else{
+    const result=await sb.from("ads").insert({...payload,owner_id:user.id}).select("id").single();
+    savedId=result.data?.id||null;saveError=result.error;
+   }
+   if(saveError)throw new Error("広告を保存できませんでした: "+saveError.message);
+   databaseSaved=true;
+   const oldPath=editing?.media_url&&uploadedPath?storagePathFromAdMediaUrl(editing.media_url):null;
+   if(oldPath)await sb.storage.from("ad-media").remove([oldPath]);
+   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+   $("modalRoot").innerHTML="";
+   await loadBusinessAds();
+   const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
+   if(mailResult.error||mailResult.data?.error)notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error");
+   else notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。","success");
+  }catch(err){
+   if(uploadedPath&&!databaseSaved){const cleanup=await sb.storage.from("ad-media").remove([uploadedPath]);if(cleanup.error)console.warn("Failed to remove unused ad media:",cleanup.error.message)}
+   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+   if(databaseSaved){$("modalRoot").innerHTML="";notice("businessMsg","広告データは保存され、審査待ちです。ただし、画面更新または通知処理でエラーが発生しました: "+(err instanceof Error?err.message:"不明なエラー"),"error")}
+   else notice("adMsg",err instanceof Error?err.message:"予期しないエラーが発生しました。通信状況を確認して、もう一度お試しください。","error");
+  }finally{
+   btn.disabled=false;
   }
-  const payload={title:$("adTitle").value.trim(),company_name:companyProfileData?.company_name||companyProfileName||$("adCompany").value.trim(),category:$("adCategory").value,product_genre:$("adProductGenre").value.trim(),price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"};
-  let savedId=null,saveError=null;
-  if(editing){
-   const result=await sb.from("ads").update(payload).eq("id",editing.id).eq("owner_id",user.id).in("status",["pending","approved","rejected"]).select("id").maybeSingle();
-   savedId=result.data?.id||null;saveError=result.error||(!result.data?new Error("この広告は編集できない状態です。"):null);
-  }else{
-   const result=await sb.from("ads").insert({...payload,owner_id:user.id}).select("id").single();
-   savedId=result.data?.id||null;saveError=result.error;
-  }
-  btn.disabled=false;
-  if(saveError){notice("adMsg","広告を保存できませんでした: "+saveError.message,"error");return}
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  $("modalRoot").innerHTML="";await loadBusinessAds();
-  const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
-  if(mailResult.error||mailResult.data?.error){notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error")}
-  else{notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。申請受付メールを送信しました。","success")}
  };
 }
+
 function getJstDateString(date=new Date()){
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
  const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
@@ -1238,7 +1414,7 @@ async function loadStamps(){
  $("myCoupons").querySelectorAll("[data-copy-coupon]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCoupon);b.textContent="コピーしました"}catch{alert("コピーできませんでした。クーポンコードを選択してコピーしてください: "+b.dataset.copyCoupon)}});
 }
 $("claimStamp").onclick=async()=>{if(!user){openAuth();return}const {data,error}=await sb.rpc("claim_daily_stamp");if(error){notice("stampMsg","スタンプを受け取れませんでした: "+error.message,"error");return}if(data?.stamped===true){notice("stampMsg",data?.coupon_earned?"スタンプを受け取りました！連続達成の特典クーポンを獲得しました。":data?.reward_unavailable?"10日連続達成しましたが、特典クーポンは現在停止中です。運営者にお問い合わせください。":"スタンプを受け取りました！現在"+Number(data?.current_streak||0)+"日連続です。","success")}else{notice("stampMsg","今日はすでにスタンプを受け取っています。","error")};await loadStamps()};
-document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("homeSearchBtn")?.addEventListener("click",()=>showPage("search"));document.querySelectorAll("[data-open-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.openPage));document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;renderAds()});$("clearHistory").onclick=async()=>{if(!user){openAuth();return}if(!confirm("閲覧履歴をすべて削除しますか？"))return;const {error}=await sb.from("ad_history").delete().eq("user_id",user.id);if(error){alert("履歴を削除できませんでした: "+error.message);return}renderHistory()};$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{setAdminTab("adminAdsTab",loadAdminAds)};$("adminManageAdsTab").onclick=()=>{setAdminTab("adminManageAdsTab",loadAdminManageAds)};$("adminOverviewTab").onclick=()=>{setAdminTab("adminOverviewTab",loadAdminOverview)};$("adminBusinessesTab").onclick=()=>{setAdminTab("adminBusinessesTab",loadAdminBusinesses)};$("adminReportsTab").onclick=()=>{setAdminTab("adminReportsTab",loadAdminReviewReports)};$("adminCommunityReportsTab").onclick=()=>{setAdminTab("adminCommunityReportsTab",loadAdminCommunityReports)};$("adminAdReportsTab").onclick=()=>{setAdminTab("adminAdReportsTab",loadAdminAdReports)};$("adminCouponsTab").onclick=()=>{setAdminTab("adminCouponsTab",loadAdminCoupons)};$("adminUsersTab").onclick=()=>{setAdminTab("adminUsersTab",loadAdminUsers)};$("searchBtn").onclick=runSearch;$("openSearchFilters").onclick=openSearchFilters;$("closeSearchFilters").onclick=closeSearchFilters;$("applySearchFilters").onclick=()=>{closeSearchFilters();renderAds()};$("clearSearchFilters").onclick=()=>{$("companyFilter").value="";$("minPrice").value="";$("maxPrice").value="";renderAds()};$("searchFilterBackdrop").onclick=e=>{if(e.target.id==="searchFilterBackdrop")closeSearchFilters()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){if(id==="search")runSearch();else{closeSearchFilters();renderAds()}}}));
+document.querySelectorAll("#bottomNav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));$("homeSearchBtn")?.addEventListener("click",()=>showPage("search"));document.querySelectorAll("[data-open-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.openPage));document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;renderAds()});$("clearHistory").onclick=async()=>{if(!user){openAuth();return}if(!confirm("閲覧履歴をすべて削除しますか？"))return;const {error}=await sb.from("ad_history").delete().eq("user_id",user.id);if(error){alert("履歴を削除できませんでした: "+error.message);return}renderHistory()};$("reloadAdminAds").onclick=loadAdminAds;$("adminAdsTab").onclick=()=>{setAdminTab("adminAdsTab",loadAdminAds)};$("adminManageAdsTab").onclick=()=>{setAdminTab("adminManageAdsTab",loadAdminManageAds)};$("adminOverviewTab").onclick=()=>{setAdminTab("adminOverviewTab",loadAdminOverview)};$("adminBusinessesTab").onclick=()=>{setAdminTab("adminBusinessesTab",loadAdminBusinesses)};$("adminReportsTab").onclick=()=>{setAdminTab("adminReportsTab",loadAdminReviewReports)};$("adminCommunityReportsTab").onclick=()=>{setAdminTab("adminCommunityReportsTab",loadAdminCommunityReports)};$("adminAdReportsTab").onclick=()=>{setAdminTab("adminAdReportsTab",loadAdminAdReports)};$("adminCouponsTab").onclick=()=>{setAdminTab("adminCouponsTab",loadAdminCoupons)};$("adminUsersTab").onclick=()=>{setAdminTab("adminUsersTab",loadAdminUsers)};$("adminNetworkTab").onclick=()=>{setAdminTab("adminNetworkTab",loadAdminNetworkPartners)};$("searchBtn").onclick=runSearch;$("openSearchFilters").onclick=openSearchFilters;$("closeSearchFilters").onclick=closeSearchFilters;$("applySearchFilters").onclick=()=>{closeSearchFilters();renderAds()};$("clearSearchFilters").onclick=()=>{$("companyFilter").value="";$("minPrice").value="";$("maxPrice").value="";renderAds()};$("searchFilterBackdrop").onclick=e=>{if(e.target.id==="searchFilterBackdrop")closeSearchFilters()};["search","companyFilter","minPrice","maxPrice"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){if(id==="search")runSearch();else{closeSearchFilters();renderAds()}}}));
 sb.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){showPasswordRecoveryForm();return}Promise.resolve().then(async()=>{await refreshUser();if(currentPage==="business")renderBusiness();if(currentPage==="favorites")renderFavorites();if(currentPage==="settings")renderSettings();if(currentPage==="history")renderHistory();if(currentPage==="reels")renderReels();if(currentPage==="community")loadCommunityFeed();if(currentPage==="profile")renderProfileSummary();if(currentPage==="savedAds")renderSavedAdsPage();if(currentPage==="profileFollow")loadProfileFollowSettings();if(currentPage==="stamps")loadStamps()})});
 (async()=>{renderCategories();await refreshUser();await loadAds();await loadCommunityFeed();renderHomeFeed()})();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA service worker registration failed",err)))}
