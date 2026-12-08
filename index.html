@@ -81,7 +81,7 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 /* Ad detail: make the entire detail sheet the mobile scroll surface */
 /* The ad detail overlay is moved to body so the Reels main container cannot clip it. */
 #modalRoot:empty{display:none}
-body.reels-mode>#modalRoot{position:fixed;inset:0;z-index:2147482999;pointer-events:none}
+body.reels-mode>#modalRoot{position:fixed;inset:0;z-index:2147483646;pointer-events:auto}body.reels-mode>#modalRoot:empty{pointer-events:none}body.reels-mode #adCommentsBack{position:fixed;inset:0;z-index:2147483646;pointer-events:auto}body.reels-mode #adCommentsBack .ad-comments-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px);height:min(82dvh,760px);padding-bottom:calc(14px + env(safe-area-inset-bottom));touch-action:pan-y}body.reels-mode #adCommentsBack .ad-sheet-handle,body.reels-mode #adCommentsBack .ad-sheet-header{touch-action:pan-y}
 .ad-detail-backdrop{position:fixed;inset:0;display:block;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 10px 24px;pointer-events:auto}
 .ad-detail-modal{width:min(560px,100%);max-height:none;min-height:0;overflow:visible;margin:0 auto;padding:24px;touch-action:pan-y}
 @media(max-width:600px){
