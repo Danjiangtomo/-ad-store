@@ -1,0 +1,15 @@
+{
+  "appId": "jp.adstore.app",
+  "appName": "AD STORE",
+  "webDir": "www",
+  "server": {
+    "url": "https://danjiangtomo.github.io/-ad-store/",
+    "cleartext": false,
+    "allowNavigation": [
+      "danjiangtomo.github.io"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
