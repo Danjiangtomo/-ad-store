@@ -1,7 +1,7 @@
-const CACHE_NAME = "ad-store-shell-v5";
+const CACHE_NAME = "ad-store-shell-v6";
 const APP_ROOT = new URL("./", self.registration.scope);
 const APP_INDEX = new URL("./index.html", self.registration.scope);
-const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./terms.html", "./privacy.html", "./advertiser-policy.html"];
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./apple-touch-icon.png", "./terms.html", "./privacy.html", "./advertiser-policy.html"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
