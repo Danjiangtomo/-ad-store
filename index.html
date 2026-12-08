@@ -851,7 +851,7 @@ async function renderHistory(){
 }
 
 function safeReelMediaUrl(value){
- try{const url=new URL(String(value||""),window.location.href);return url.protocol==="https:"?url.href:""}catch{return ""}
+ try{const url=new URL(String(value||""),window.location.href);return url.protocol==="https:"&&url.hostname==="dkznwhuxqmnhaenvsetb.supabase.co"&&url.pathname.startsWith("/storage/v1/object/public/ad-media/")?url.href:""}catch{return ""}
 }
 function pauseReelVideos(){
  if(reelObserver){reelObserver.disconnect();reelObserver=null}
