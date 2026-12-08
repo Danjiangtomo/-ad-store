@@ -1355,6 +1355,8 @@ function openAdForm(editId=null,requestedFormat=null){
    if(file&&initialFormat==="video"&&!detectedVideo)throw new Error("リールにはMP4またはWebM動画を選択してください。");
    if(file&&initialFormat==="image"&&!detectedImage)throw new Error("通常広告には画像ファイルを選択してください。");
    if(file){
+    const freePlanMaxBytes=50*1024*1024;
+    if(file.size>freePlanMaxBytes)throw new Error("動画ファイルが大きすぎます。現在のSupabase Freeプランでは1ファイル最大50MBです。動画を50MB以下にしてから、もう一度投稿してください。今回のファイル："+(file.size/1024/1024).toFixed(1)+"MB");
     const mimeByExt={mp4:"video/mp4",webm:"video/webm",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif"};
     const uploadType=file.type||mimeByExt[fileExt]||"";
     if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(uploadType))throw new Error("画像はJPEG・PNG・WebP・GIF、動画はMP4・WebM形式にしてください。");
