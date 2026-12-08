@@ -47,7 +47,7 @@
 .reel-video-error{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#080808dd;color:#fff;text-align:center;font-weight:700;pointer-events:none}
 .reel-play-blocked{background:#080808}
 body.reels-mode{overflow:hidden;background:#050505}
-body.reels-mode>header.top,body.reels-mode>.footer{display:none!important}body.reels-mode>#bottomNav{display:grid!important;z-index:30}body.reels-mode .reel-overlay{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+body.reels-mode>header.top,body.reels-mode>.footer{display:none!important}body.reels-mode>#bottomNav,body.reels-mode>#bottomNav.hidden{display:grid!important;visibility:visible!important;opacity:1!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:2147483000!important;pointer-events:auto!important;transform:none!important}body.reels-mode .reel-overlay{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 body.reels-mode>main.wrap{position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;margin:0;padding:0;overflow:hidden}
 body.reels-mode>#modalRoot{position:relative;z-index:60}
 body.reels-mode #reelsPage{display:block!important;width:100%;height:100%;margin:0;padding:0}
@@ -249,7 +249,7 @@ function showPage(page,options={}){
   history.pushState({adStorePage:page,adStorePageIndex:appPageIndex},"",window.location.pathname+window.location.search+"#"+page);
  }
  currentPage=page;
- document.body.classList.toggle("reels-mode",page==="reels");
+ document.body.classList.toggle("reels-mode",page==="reels");const mainMenu=$("bottomNav");if(mainMenu){if(page==="reels"){mainMenu.classList.remove("hidden");mainMenu.hidden=false;mainMenu.style.setProperty("display","grid","important");mainMenu.style.setProperty("visibility","visible","important");mainMenu.style.setProperty("z-index","2147483000","important")}else{mainMenu.style.removeProperty("display");mainMenu.style.removeProperty("visibility");mainMenu.style.removeProperty("z-index")}}
  ["home","reels","community","search","profile","savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
  ensurePageBackButton(page);
  const activeBottom=["savedAds","profileFollow","favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;
