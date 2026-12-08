@@ -141,16 +141,17 @@ function navigateBack(afterBack=null){
 }
 history.replaceState({...(history.state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.href);
 window.addEventListener("popstate",event=>{
- const state=event.state;
+ const fromPage=currentPage,state=event.state;
+ let page="home";
  if(state&&Number.isInteger(state.adStorePageIndex)){
   appPageIndex=Math.max(0,state.adStorePageIndex);
-  const page=state.adStorePage||appPageHistory[appPageIndex]||"home";
+  page=state.adStorePage||appPageHistory[appPageIndex]||"home";
   appPageHistory[appPageIndex]=page;
-  showPage(page,{skipHistory:true});
- }else if(appPageIndex>0){
-  appPageIndex--;showPage(appPageHistory[appPageIndex]||"home",{skipHistory:true});
- }
- const action=pendingPageBackAction;pendingPageBackAction=null;if(action)action();
+ }else if(appPageIndex>0){appPageIndex--;page=appPageHistory[appPageIndex]||"home"}
+ showPage(page,{skipHistory:true});
+ const action=pendingPageBackAction;pendingPageBackAction=null;
+ if(action)action();
+ else if(fromPage==="companyProfile"&&page===companyProfileReturnPage&&companyProfileReturnAdId)openAd(companyProfileReturnAdId);
 });
 function showPage(page,options={}){
  if(page==="admin"&&profile?.role!=="admin")page="profile";
@@ -901,10 +902,7 @@ async function renderCompanyProfilePage(){
  }).join(""):'<div class="empty" style="padding:32px 12px">現在掲載中の広告はありません。</div>';
  root.innerHTML='<div class="sectionhead" style="align-items:center"><button type="button" class="ghost small" id="companyProfileBack">← 戻る</button><span class="muted" style="font-size:12px">企業プロフィール</span></div><div class="panel" style="padding:24px 18px;margin-bottom:18px"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="avatar" style="width:76px;height:76px;font-size:30px">'+esc(name.slice(0,1))+'</div><div style="flex:1;min-width:150px"><div class="eyebrow" style="color:var(--brand)">COMPANY PROFILE</div><h1 style="font-size:24px;margin:5px 0">'+esc(name)+'</h1><p class="muted" style="margin:0">AD STORE 掲載企業</p></div></div>'+(description?'<p style="line-height:1.8;white-space:pre-wrap;margin:18px 0 0">'+esc(description)+'</p>':'')+(safeWebsite?'<p style="margin:12px 0 0"><a href="'+esc(safeWebsite)+'" target="_blank" rel="noopener">公式サイトを見る ↗</a></p>':'')+'<button type="button" class="'+(isFollowed?"secondary":"primary")+'" id="companyFollowToggle" style="width:100%;margin-top:20px" '+(isOwnCompany?"disabled":"")+'>'+(isOwnCompany?"自分の企業アカウントです":isFollowed?"✓ フォロー中 · フォロー解除":user?"＋ この企業をフォロー":"ログインしてフォロー")+'</button><p class="muted" style="font-size:12px;margin:12px 0 0">フォローした企業の広告は、プロフィールのフォロー一覧やコミュニティの「企業」タブで確認できます。</p></div>'+(canManageOwnCompany?'<div class="panel" style="margin-bottom:18px"><h2 style="margin-top:0">企業プロフィールを編集</h2><p class="muted" style="font-size:13px">ここで保存した内容は、一般利用者が見る企業プロフィールにも表示されます。</p><form id="companyProfileEditForm"><div class="field"><label for="companyProfileNameInput">企業名 *</label><input id="companyProfileNameInput" maxlength="120" required value="'+esc(name)+'"></div><div class="field"><label for="companyProfileDescriptionInput">企業紹介</label><textarea id="companyProfileDescriptionInput" maxlength="2000" placeholder="企業・商品・サービスについて紹介しましょう">'+esc(description)+'</textarea></div><div class="field"><label for="companyProfileWebsiteInput">公式サイト</label><input id="companyProfileWebsiteInput" type="url" maxlength="500" placeholder="https://" value="'+esc(website)+'"></div><button class="primary" id="companyProfileSave">変更を保存</button><div id="companyProfileEditMsg"></div></form></div>':'')+'<div class="sectionhead"><div><h2 style="margin:0">掲載中の広告</h2><p class="muted" style="font-size:12px;margin:4px 0 0">この企業が公開している広告</p></div><span class="muted">'+companyAds.length+'件</span></div><div class="grid" style="margin-top:12px">'+adRows+'</div>';
  if(isOwnCompany){root.insertAdjacentHTML("beforeend",'<div id="businessContent" style="margin-top:22px"></div>');}
- const back=$("companyProfileBack");if(back)back.onclick=()=>{
-  const adId=companyProfileReturnAdId,previous=companyProfileReturnPage;
-  navigateBack(()=>{if(adId)openAd(adId);else if(appPageIndex===0&&previous&&previous!=="home")showPage(previous)});
- };
+ const back=$("companyProfileBack");if(back)back.onclick=()=>navigateBack();
  const editForm=$("companyProfileEditForm");if(editForm)editForm.onsubmit=async e=>{
   e.preventDefault();const button=$("companyProfileSave");button.disabled=true;
   const companyName=$("companyProfileNameInput").value.trim(),site=$("companyProfileWebsiteInput").value.trim();
