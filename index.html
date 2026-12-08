@@ -1183,18 +1183,28 @@ async function loadBusinessAds(){
   await loadBusinessAds();
  });
 }
+function storagePathFromAdMediaUrl(value){
+ try{
+  const url=new URL(String(value||""));
+  const prefix="/storage/v1/object/public/ad-media/";
+  if(url.hostname!=="dkznwhuxqmnhaenvsetb.supabase.co"||url.protocol!=="https:"||!url.pathname.startsWith(prefix))return null;
+  const path=decodeURIComponent(url.pathname.slice(prefix.length));
+  return path.includes("..")?null:path;
+ }catch{return null}
+}
 function openAdForm(editId=null){
  const editing=editId?businessAdsCache.find(a=>a.id===editId):null;
  const canonicalCompanyName=companyProfileData?.company_name||companyProfileName||editing?.company_name||"";
+ if(!user){openAuth();return}
  if(editId&&!editing){notice("businessMsg","編集する広告が見つかりません。","error");return}
- if(editing?.status==="cancelled"||editing?.status==="paused"){notice("businessMsg","この広告は編集できない状態です。","error");return}
+ if(editing?.source_type==="network"||editing?.status==="cancelled"||editing?.status==="paused"){notice("businessMsg","この広告は編集できない状態です。","error");return}
  const options=categories.slice(1).map(cat=>'<option value="'+esc(cat)+'" '+(editing?.category===cat?"selected":"")+'>'+esc(cat)+'</option>').join("");
- $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>'+(editing?'広告情報を編集':'広告を登録')+'</h2><button class="ghost" id="adClose">✕</button></div>'+(editing?.status==="approved"?'<div class="notice">編集内容を送信すると、現在の広告はいったん非公開になり、再審査後に再掲載されます。</div>':'')+'<form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required value="'+esc(editing?.title||"")+'"></div><div class="field"><label>掲載企業（企業プロフィールから自動反映）</label><input id="adCompany" maxlength="120" value="'+esc(canonicalCompanyName)+'" readonly><span class="muted" style="font-size:12px">企業名を変更する場合は、企業プロフィールを編集してください。</span></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+options+'</select></div><div class="field"><label>商品・サービスのジャンル *</label><input id="adProductGenre" maxlength="60" required placeholder="例：イヤホン、医療保険、ソファ" value="'+esc(editing?.product_genre||editing?.category||"")+'"><span class="muted" style="font-size:12px">利用者がこのジャンルをフォローすると、商品タブに広告が表示されます。</span></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" value="'+Number(editing?.price||0)+'"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000">'+esc(editing?.description||"")+'</textarea></div><div class="field"><label>公式ページURL</label><input id="adUrl" type="url" placeholder="https://" value="'+esc(editing?.target_url||"")+'"></div><div class="field"><label>画像または動画（変更する場合のみ選択）</label><input id="adMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><div id="adMediaPreview" class="notice">'+(editing?.media_url?'現在のメディアを使用します。新しいファイルを選ぶと差し替えます。':'画像・動画はまだ選択されていません。')+'</div><button type="button" class="secondary small" id="removeAdMedia" disabled>選択した写真・動画を取り消す</button></div><button class="primary" style="width:100%">'+(editing?'変更を保存して再審査へ':'審査に提出する')+'</button><div id="adMsg"></div></form></div></div>';
+ $("modalRoot").innerHTML='<div class="modalback" id="adBack"><div class="modal"><div class="modalhead"><h2>'+(editing?'広告情報を編集':'広告を登録')+'</h2><button class="ghost" id="adClose">✕</button></div><div class="notice"><strong>画像広告と動画リールの違い</strong><br>画像を添付：通常広告としてホーム・検索に掲載<br>MP4 / WebM動画を添付：審査後にリールへ掲載<br>ファイルを添付しなくても広告情報のみで申請できます。</div>'+(editing?.status==="approved"?'<div class="notice">編集内容を送信すると、現在の広告はいったん非公開になり、再審査後に再掲載されます。</div>':'')+'<form id="adForm"><div class="field"><label>広告タイトル *</label><input id="adTitle" maxlength="100" required value="'+esc(editing?.title||"")+'"></div><div class="field"><label>掲載企業</label><input id="adCompany" maxlength="120" value="'+esc(canonicalCompanyName)+'" readonly><span class="muted" style="font-size:12px">企業名は承認済みの企業プロフィールから反映されます。</span></div><div class="field"><label>カテゴリ *</label><select id="adCategory">'+options+'</select></div><div class="field"><label>商品・サービスのジャンル *</label><input id="adProductGenre" maxlength="60" required placeholder="例：イヤホン、学習サービス、ソファ" value="'+esc(editing?.product_genre||editing?.category||"")+'"></div><div class="field"><label>価格（円・無料/要問い合わせは0）</label><input id="adPrice" type="number" min="0" step="1" value="'+Number(editing?.price||0)+'"></div><div class="field"><label>商品・サービスの説明</label><textarea id="adDescription" maxlength="2000">'+esc(editing?.description||"")+'</textarea></div><div class="field"><label>公式ページURL（HTTPS）</label><input id="adUrl" type="url" inputmode="url" placeholder="https://" value="'+esc(editing?.target_url||"")+'"></div><div class="field"><label>画像または動画（変更する場合のみ選択）</label><input id="adMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><div id="adMediaPreview" class="notice">'+(editing?.media_url?'現在のメディアを使用します。新しいファイルを選ぶと差し替えます。':'画像・動画はまだ選択されていません。')+'</div><button type="button" class="secondary small" id="removeAdMedia" disabled>今回選択したファイルを取り消す</button></div><p class="muted" style="font-size:12px">対応形式：JPEG / PNG / WebP / GIF / MP4 / WebM。1ファイル25MB以下。</p><button class="primary" style="width:100%">'+(editing?'変更を保存して再審査へ':'審査に提出する')+'</button><div id="adMsg"></div></form></div></div>';
  $("adClose").onclick=()=>$("modalRoot").innerHTML="";
  $("adBack").onclick=e=>{if(e.target.id==="adBack")$("modalRoot").innerHTML=""};
  let previewUrl=null;
  $("adMedia").onchange=()=>{
-  const file=$("adMedia").files[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
+  const file=$("adMedia").files?.[0],preview=$("adMediaPreview"),remove=$("removeAdMedia");
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
   if(!file){preview.textContent=editing?.media_url?"現在のメディアを使用します。":"画像・動画は選択されていません。";remove.disabled=true;return}
   previewUrl=URL.createObjectURL(file);
@@ -1208,34 +1218,57 @@ function openAdForm(editId=null){
   $("removeAdMedia").disabled=true;
  };
  $("adForm").onsubmit=async e=>{
-  e.preventDefault();const btn=e.target.querySelector("button.primary");btn.disabled=true;
-  let media_url=editing?.media_url||null,media_type=editing?.media_type||null;const file=$("adMedia").files[0];
-  if(file){
-   if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(file.type)){notice("adMsg","画像はJPEG・PNG・WebP・GIF、動画はMP4・WebM形式にしてください。","error");btn.disabled=false;return}if(file.size>25*1024*1024){notice("adMsg","ファイルは25MB以下にしてください。","error");btn.disabled=false;return}
-   media_type=file.type.startsWith("video/")?"video":"image";
-   const path=user.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   const up=await sb.storage.from("ad-media").upload(path,file,{contentType:file.type,upsert:false});
-   if(up.error){notice("adMsg","メディアをアップロードできませんでした: "+up.error.message,"error");btn.disabled=false;return}
-   media_url=sb.storage.from("ad-media").getPublicUrl(path).data.publicUrl;
+  e.preventDefault();
+  const btn=e.target.querySelector("button.primary");if(btn.disabled)return;
+  btn.disabled=true;
+  let uploadedPath=null;
+  try{
+   const title=$("adTitle").value.trim(),genre=$("adProductGenre").value.trim(),rawTarget=$("adUrl").value.trim();
+   if(!title||!genre)throw new Error("広告タイトルと商品・サービスのジャンルを入力してください。");
+   const target_url=rawTarget?safeHttpsUrl(rawTarget):null;
+   if(rawTarget&&!target_url)throw new Error("公式ページURLはHTTPSで始まる正しいURLを入力してください。");
+   const priceRaw=$("adPrice").value,price=priceRaw===""?0:Number(priceRaw);
+   if(!Number.isFinite(price)||price<0||!Number.isInteger(price))throw new Error("価格は0以上の整数で入力してください。");
+   let media_url=editing?.media_url||null,media_type=editing?.media_type||null;
+   const file=$("adMedia").files?.[0];
+   if(file){
+    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
+    if(!allowed.includes(file.type))throw new Error("画像はJPEG・PNG・WebP・GIF、動画はMP4・WebM形式にしてください。");
+    if(file.size>25*1024*1024)throw new Error("ファイルは25MB以下にしてください。");
+    media_type=file.type.startsWith("video/")?"video":"image";
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"creative";
+    uploadedPath=user.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const up=await sb.storage.from("ad-media").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+    if(up.error)throw new Error("メディアをアップロードできませんでした: "+up.error.message);
+    media_url=sb.storage.from("ad-media").getPublicUrl(uploadedPath).data.publicUrl;
+   }
+   const payload={title,company_name:companyProfileData?.company_name||companyProfileName||$("adCompany").value.trim()||editing?.company_name,category:$("adCategory").value,product_genre:genre,price,description:$("adDescription").value.trim(),target_url,media_url,media_type,status:"pending",source_type:"direct",placement:"all",network_partner_id:null,external_provider:null,external_campaign_id:null};
+   let savedId=null,saveError=null;
+   if(editing){
+    const result=await sb.from("ads").update(payload).eq("id",editing.id).eq("owner_id",user.id).eq("source_type","direct").in("status",["pending","approved","rejected"]).select("id").maybeSingle();
+    savedId=result.data?.id||null;saveError=result.error||(!result.data?new Error("この広告は編集できない状態です。ページを再読み込みして確認してください。"):null);
+   }else{
+    const result=await sb.from("ads").insert({...payload,owner_id:user.id}).select("id").single();
+    savedId=result.data?.id||null;saveError=result.error;
+   }
+   if(saveError)throw new Error("広告を保存できませんでした: "+saveError.message);
+   const oldPath=editing?.media_url&&uploadedPath?storagePathFromAdMediaUrl(editing.media_url):null;
+   if(oldPath)await sb.storage.from("ad-media").remove([oldPath]);
+   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+   $("modalRoot").innerHTML="";
+   await loadBusinessAds();
+   const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
+   if(mailResult.error||mailResult.data?.error)notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error");
+   else notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。","success");
+  }catch(err){
+   if(uploadedPath){const cleanup=await sb.storage.from("ad-media").remove([uploadedPath]);if(cleanup.error)console.warn("Failed to remove unused ad media:",cleanup.error.message)}
+   notice("adMsg",err instanceof Error?err.message:"予期しないエラーが発生しました。通信状況を確認して、もう一度お試しください。","error");
+  }finally{
+   btn.disabled=false;
   }
-  const payload={title:$("adTitle").value.trim(),company_name:companyProfileData?.company_name||companyProfileName||$("adCompany").value.trim(),category:$("adCategory").value,product_genre:$("adProductGenre").value.trim(),price:Number($("adPrice").value||0),description:$("adDescription").value.trim(),target_url:$("adUrl").value.trim()||null,media_url,media_type,status:"pending"};
-  let savedId=null,saveError=null;
-  if(editing){
-   const result=await sb.from("ads").update(payload).eq("id",editing.id).eq("owner_id",user.id).in("status",["pending","approved","rejected"]).select("id").maybeSingle();
-   savedId=result.data?.id||null;saveError=result.error||(!result.data?new Error("この広告は編集できない状態です。"):null);
-  }else{
-   const result=await sb.from("ads").insert({...payload,owner_id:user.id}).select("id").single();
-   savedId=result.data?.id||null;saveError=result.error;
-  }
-  btn.disabled=false;
-  if(saveError){notice("adMsg","広告を保存できませんでした: "+saveError.message,"error");return}
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  $("modalRoot").innerHTML="";await loadBusinessAds();
-  const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
-  if(mailResult.error||mailResult.data?.error){notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error")}
-  else{notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。申請受付メールを送信しました。","success")}
  };
 }
+
 function getJstDateString(date=new Date()){
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
  const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
