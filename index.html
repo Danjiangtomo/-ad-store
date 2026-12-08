@@ -79,6 +79,7 @@
 <div id="communityFeed"><div class="empty">投稿を読み込んでいます…</div></div>
 </section>
 <section id="profilePage" class="hidden"><div class="sectionhead"><h2>プロフィール</h2></div><div class="panel"><div id="profileSummary" class="muted">ログイン状態を確認しています…</div><div class="settings-list" style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="settings-option" data-open-page="favorites">♡ お気に入り</button><button class="settings-option" id="profileSavedShortcut" type="button">▣ 保存した広告</button><button class="settings-option" data-open-page="history">閲覧履歴</button><button class="settings-option" data-open-page="settings">興味・関心の設定</button><button class="settings-option" data-open-page="stamps">ログインスタンプ</button><button class="settings-option" data-open-page="business">企業・広告主</button><button class="settings-option hidden" id="profileAdminLink" data-open-page="admin">運営者管理</button></div><p class="muted" style="font-size:12px;margin-top:16px">アカウントのログイン・登録は画面上部から行えます。</p></div><div id="profileSavedAds"></div><div id="profileFollowSettings"></div></section>
+<section id="companyProfilePage" class="hidden"><div id="companyProfileContent"><div class="empty">企業プロフィールを読み込んでいます…</div></div></section>
 <section id="homePage">
  <div class="home-feed-heading"><div><div class="eyebrow" style="color:var(--brand)">DISCOVER</div><h2>おすすめ</h2></div><span class="muted">広告とみんなの投稿</span></div>
  <div id="homeFeed" class="home-feed"><div class="empty">フィードを読み込んでいます…</div></div>
@@ -109,12 +110,13 @@ const APP_URL="https://danjiangtomo.github.io/-ad-store/";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const categories=["すべて","家電・ガジェット","ファッション","食品・飲料","美容・健康","ゲーム","学習・スクール","旅行・レジャー","暮らし","その他"];
 let user=null,profile=null,ads=[],favorites=new Set(),adSaves=new Set(),adReposts=new Set(),activeCategory="すべて",currentPage="home",searchText="",sortMode="recommended",businessAdsCache=[],profileFollowGenres=[],profileFollowCompanyIds=[],profileCompanyCatalog=[],communityFollowingGenres=[],communityFollowingCompanyIds=[];
+let companyProfileOwnerId=null,companyProfileName="",companyProfileReturnAdId=null,companyProfileReturnPage="home";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
-function showPage(page){if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","search","profile","favorites","history","settings","stamps","business","admin"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});loader()}
-const activeBottom=["favorites","history","settings","stamps","business","admin"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="search"){renderAds();loadSearchTrends()}if(page==="community")loadCommunityFeed();if(page==="home")renderHomeFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
+function showPage(page){if(page==="admin"&&profile?.role!=="admin"){page="profile"}currentPage=page;["home","reels","community","search","profile","favorites","history","settings","stamps","business","admin","companyProfile"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});loader()}
+const activeBottom=["favorites","history","settings","stamps","business","admin","companyProfile"].includes(page)?"profile":page;document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.page===activeBottom));if(page==="favorites")renderFavorites();if(page==="search"){renderAds();loadSearchTrends()}if(page==="community")loadCommunityFeed();if(page==="home")renderHomeFeed();if(page==="reels")renderReels();if(page==="history")renderHistory();if(page==="settings")renderSettings();if(page==="business")renderBusiness();if(page==="stamps")loadStamps();if(page==="profile")renderProfileSummary();if(page==="admin")loadAdminAds()}
 let communityPostsCache=[],pendingCommunityAdId=null,communitySortMode="recommended",communityExpanded=new Set();
 function extractCommunityHashtags(textValue){
  const matches=[...String(textValue||"").matchAll(/#([^\s#.,!?;:()[\]{}<>「」『』、。]+)/gu)];
@@ -749,31 +751,47 @@ function wireReviewReports(){
   button.disabled=true;button.textContent="報告済み";alert("報告を受け付けました。運営者が確認します。");
  });
 }
-async function openCompanyProfile(ownerId,companyName,returnAdId=null){
- const name=String(companyName||"企業").trim()||"企業";
+async function openCompanyProfile(ownerId,companyName,returnAdId=null,preserveReturn=false){
+ if(!ownerId){alert("この企業のプロフィールを表示できません。");return}
+ companyProfileOwnerId=ownerId;
+ companyProfileName=String(companyName||"企業").trim()||"企業";
+ if(!preserveReturn){
+  companyProfileReturnAdId=returnAdId;
+  companyProfileReturnPage=currentPage==="companyProfile"?"home":currentPage;
+ }
+ $("modalRoot").innerHTML="";
+ showPage("companyProfile");
+ await renderCompanyProfilePage();
+}
+async function renderCompanyProfilePage(){
+ const root=$("companyProfileContent");if(!root||!companyProfileOwnerId)return;
+ const ownerId=companyProfileOwnerId,name=companyProfileName;
  const companyAds=ads.filter(x=>x.owner_id===ownerId&&x.status==="approved");
- let isFollowed=false;
  const isOwnCompany=!!user&&user.id===ownerId;
+ let isFollowed=false;
  if(user){
   const {data,error}=await sb.from("user_company_follows").select("id").eq("user_id",user.id).eq("company_user_id",ownerId).maybeSingle();
-  if(error){alert("企業のフォロー状態を確認できませんでした: "+error.message);return}
+  if(error){root.innerHTML='<div class="notice error">フォロー状態を確認できませんでした。ページを再読み込みしてください。</div>';return}
   isFollowed=!!data;
  }
- const adRows=companyAds.length?companyAds.map(x=>'<article class="item" style="margin:10px 0"><strong>'+esc(x.title)+'</strong><p class="muted" style="font-size:12px;margin:5px 0">'+esc(x.category||"")+'</p><p style="font-size:13px;line-height:1.6">'+esc(x.description||"")+'</p><button type="button" class="secondary small" data-company-ad="'+x.id+'">広告の詳細を見る</button></article>').join(""):'<div class="empty" style="padding:24px 12px">現在掲載中の広告はありません。</div>';
- $("modalRoot").innerHTML='<div class="modalback" id="companyProfileBack"><div class="modal"><div class="modalhead"><h2>企業プロフィール</h2><button class="ghost" id="closeCompanyProfile">✕</button></div><div class="profileline" style="margin:18px 0"><div class="avatar" style="width:52px;height:52px;font-size:22px">'+esc(name.slice(0,1))+'</div><div><h3 style="margin:0">'+esc(name)+'</h3><p class="muted" style="font-size:12px;margin:4px 0">AD STORE 掲載企業</p></div></div><button type="button" class="'+(isFollowed?"secondary":"primary")+'" id="companyFollowToggle" style="width:100%" '+(isOwnCompany?"disabled":"")+' >'+(isOwnCompany?"自分の企業アカウントです":isFollowed?"✓ フォロー中 · フォロー解除":"＋ この企業をフォロー")+'</button><p class="muted" style="font-size:12px;margin:10px 0 20px">フォローした企業の広告は、コミュニティの「企業」タブとプロフィールのフォロー一覧から確認できます。</p><div class="sectionhead"><h3>この企業の掲載広告</h3><span class="muted">'+companyAds.length+'件</span></div>'+adRows+(returnAdId?'<button type="button" class="ghost" id="returnToAd" style="margin-top:14px">← 元の広告詳細に戻る</button>':'')+'</div></div>';
- $("closeCompanyProfile").onclick=()=>$("modalRoot").innerHTML="";
- $("companyProfileBack").onclick=e=>{if(e.target.id==="companyProfileBack")$("modalRoot").innerHTML=""};
- const returnButton=$("returnToAd");if(returnButton)returnButton.onclick=()=>openAd(returnAdId);
- $("modalRoot").querySelectorAll("[data-company-ad]").forEach(b=>b.onclick=()=>openAd(b.dataset.companyAd));
- $("companyFollowToggle").onclick=async()=>{
+ const adRows=companyAds.length?companyAds.map(x=>{
+  const media=x.media_url?(x.media_type==="video"?'<video src="'+esc(x.media_url)+'" controls playsinline style="width:100%;max-height:190px;object-fit:cover;border-radius:12px"></video>':'<img src="'+esc(x.media_url)+'" alt="'+esc(x.title)+'" loading="lazy" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px">'):'';
+  return '<article class="item" style="margin:0;display:flex;flex-direction:column;gap:10px">'+media+'<div><strong>'+esc(x.title)+'</strong><p class="muted" style="font-size:12px;margin:5px 0">'+esc(x.category||"")+'</p><p style="font-size:13px;line-height:1.6">'+esc(x.description||"")+'</p><strong>'+yen(x.price)+'</strong></div><button type="button" class="secondary small" data-company-ad="'+x.id+'">広告の詳細を見る</button></article>';
+ }).join(""):'<div class="empty" style="padding:32px 12px">現在掲載中の広告はありません。</div>';
+ root.innerHTML='<div class="sectionhead" style="align-items:center"><button type="button" class="ghost small" id="companyProfileBack">← 戻る</button><span class="muted" style="font-size:12px">企業プロフィール</span></div><div class="panel" style="padding:24px 18px;margin-bottom:18px"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div class="avatar" style="width:76px;height:76px;font-size:30px">'+esc(name.slice(0,1))+'</div><div style="flex:1;min-width:150px"><div class="eyebrow" style="color:var(--brand)">COMPANY PROFILE</div><h1 style="font-size:24px;margin:5px 0">'+esc(name)+'</h1><p class="muted" style="margin:0">AD STORE 掲載企業</p></div></div><button type="button" class="'+(isFollowed?"secondary":"primary")+'" id="companyFollowToggle" style="width:100%;margin-top:20px" '+(isOwnCompany?"disabled":"")+'>'+(isOwnCompany?"自分の企業アカウントです":isFollowed?"✓ フォロー中 · フォロー解除":user?"＋ この企業をフォロー":"ログインしてフォロー")+'</button><p class="muted" style="font-size:12px;margin:12px 0 0">フォローした企業の広告は、プロフィールのフォロー一覧やコミュニティの「企業」タブで確認できます。</p></div><div class="sectionhead"><div><h2 style="margin:0">掲載中の広告</h2><p class="muted" style="font-size:12px;margin:4px 0 0">この企業が公開している広告</p></div><span class="muted">'+companyAds.length+'件</span></div><div class="grid" style="margin-top:12px">'+adRows+'</div>';
+ const back=$("companyProfileBack");if(back)back.onclick=()=>{
+  const adId=companyProfileReturnAdId,previous=companyProfileReturnPage;
+  if(adId){showPage(previous);openAd(adId)}
+  else showPage(previous||"home");
+ };
+ const follow=$("companyFollowToggle");if(follow)follow.onclick=async()=>{
   if(isOwnCompany)return;
   if(!user){openAuth();return}
-  const button=$("companyFollowToggle");button.disabled=true;
+  follow.disabled=true;
   const result=isFollowed
    ?await sb.from("user_company_follows").delete().eq("user_id",user.id).eq("company_user_id",ownerId)
    :await sb.from("user_company_follows").insert({user_id:user.id,company_user_id:ownerId});
-  button.disabled=false;
-  if(result.error){alert("企業のフォローを変更できませんでした: "+result.error.message);return}
+  if(result.error){follow.disabled=false;alert("企業のフォローを変更できませんでした: "+result.error.message);return}
   if(isFollowed){
    profileFollowCompanyIds=profileFollowCompanyIds.filter(id=>id!==ownerId);
    communityFollowingCompanyIds=communityFollowingCompanyIds.filter(id=>id!==ownerId);
@@ -783,8 +801,9 @@ async function openCompanyProfile(ownerId,companyName,returnAdId=null){
   }
   if(currentPage==="profile")await loadProfileFollowSettings();
   if(currentPage==="community")await renderCommunityFeed();
-  await openCompanyProfile(ownerId,name,returnAdId);
+  await renderCompanyProfilePage();
  };
+ root.querySelectorAll("[data-company-ad]").forEach(b=>b.onclick=()=>openAd(b.dataset.companyAd));
 }
 async function openAd(id){
  const a=ads.find(x=>x.id===id);if(!a)return;
