@@ -1393,6 +1393,7 @@ function openAdForm(editId=null,requestedFormat=null){
    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
    $("modalRoot").innerHTML="";
    await loadBusinessAds();
+   if(currentPage==="companyProfile"){await loadAds();await renderCompanyProfilePage();}
    const mailResult=await sb.functions.invoke("business-review",{body:{action:"notify_ad",ad_id:savedId}});
    if(mailResult.error||mailResult.data?.error)notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error");
    else notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。","success");
