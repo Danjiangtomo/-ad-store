@@ -47,7 +47,7 @@
 .reel-video-error{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#080808dd;color:#fff;text-align:center;font-weight:700;pointer-events:none}
 .reel-play-blocked{background:#080808}
 body.reels-mode{overflow:hidden;background:#050505}
-body.reels-mode>header.top,body.reels-mode>#bottomNav,body.reels-mode>.footer{display:none!important}
+body.reels-mode>header.top,body.reels-mode>.footer{display:none!important}body.reels-mode>#bottomNav{display:grid!important;z-index:30}body.reels-mode .reel-overlay{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 body.reels-mode>main.wrap{position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;margin:0;padding:0;overflow:hidden}
 body.reels-mode>#modalRoot{position:relative;z-index:60}
 body.reels-mode #reelsPage{display:block!important;width:100%;height:100%;margin:0;padding:0}
