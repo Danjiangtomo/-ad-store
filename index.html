@@ -892,6 +892,7 @@ function recordReelImpression(adId){
  sb.from("ad_history").insert({user_id:user.id,ad_id:adId}).then(({error})=>{if(error)console.warn("Reel history could not be recorded:",error)});
 }
 function bindReelPlayback(root){
+ if(reelObserver){reelObserver.disconnect();reelObserver=null}
  const videos=[...root.querySelectorAll("video[data-reel-video]")];
  if(!videos.length)return;
  const activate=video=>{
