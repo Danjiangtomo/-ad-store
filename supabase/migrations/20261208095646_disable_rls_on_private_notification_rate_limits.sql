@@ -1,0 +1,1 @@
+ALTER TABLE private.notification_rate_limits DISABLE ROW LEVEL SECURITY;
