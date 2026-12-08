@@ -75,6 +75,7 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 .comment-actions-open .comment-action-menu{display:flex}
 .community-comment,.ad-comment-item{position:relative;touch-action:pan-y}
 .comment-action-menu button{min-height:34px}
+.business-format-guide{line-height:1.8}.legal-footer{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:12px}.legal-footer a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.network-admin-note{line-height:1.8}
 </style>
 </head>
 <body>
@@ -147,7 +148,7 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 <section id="adminPage" class="hidden"><div class="sectionhead"><div><div class="eyebrow" style="color:var(--brand)">ADMINISTRATION</div><h2>運営者審査</h2></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px"><button class="primary small" id="adminAdsTab">広告掲載審査</button><button class="secondary small" id="adminManageAdsTab">掲載広告管理</button><button class="secondary small" id="adminOverviewTab">利用状況</button><button class="secondary small" id="adminBusinessesTab">企業利用審査</button><button class="secondary small" id="adminReportsTab">口コミ通報</button><button class="secondary small" id="adminCommunityReportsTab">コミュニティ通報</button><button class="secondary small" id="adminAdReportsTab">広告通報</button><button class="secondary small" id="adminCouponsTab">クーポン管理</button><button class="secondary small" id="adminUsersTab">利用者管理</button><button class="secondary small" id="adminNetworkTab">外部広告ネットワーク</button><button class="secondary small" id="reloadAdminAds">再読み込み</button></div><div id="adminContent"></div></section>
 </main>
 <nav class="bottom-nav" id="bottomNav" aria-label="メインメニュー"><button class="bottom-nav-item active" data-page="home"><span class="bottom-icon">⌂</span><span>ホーム</span></button><button class="bottom-nav-item" data-page="reels"><span class="bottom-icon">▶</span><span>リール</span></button><button class="bottom-nav-item" data-page="community"><span class="bottom-icon">◎</span><span>コミュニティ</span></button><button class="bottom-nav-item" data-page="search"><span class="bottom-icon">⌕</span><span>検索</span></button><button class="bottom-nav-item" data-page="profile"><span class="bottom-icon">♙</span><span>プロフィール</span></button></nav>
-<div class="footer">AD STORE · 広告を「探す」体験を、もっと便利に。</div>
+<div class="footer">AD STORE · 広告を「探す」体験を、もっと便利に。<div class="legal-footer"><a href="./terms.html">利用規約</a><a href="./privacy.html">プライバシーポリシー</a><a href="./advertiser-policy.html">広告掲載基準</a></div></div>
 <div id="modalRoot"></div>
 <script>
 const SUPABASE_URL="https://dkznwhuxqmnhaenvsetb.supabase.co";
