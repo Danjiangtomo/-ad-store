@@ -283,10 +283,20 @@ async function loadCommunityFollowData(){
 
 function bindLongPressCommentActions(root,refresh){
  if(!root)return;
+ if(!document.documentElement.dataset.commentDismissBound){
+  document.addEventListener("pointerdown",e=>{
+   if(e.target.closest(".comment-actions-open"))return;
+   document.querySelectorAll(".comment-actions-open").forEach(el=>el.classList.remove("comment-actions-open"));
+  },true);
+  document.documentElement.dataset.commentDismissBound="1";
+ }
  root.querySelectorAll("[data-comment-id]").forEach(item=>{
   let pressTimer=null;
   const cancel=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}};
-  const open=()=>{item.classList.add("comment-actions-open")};
+  const open=()=>{
+   document.querySelectorAll(".comment-actions-open").forEach(el=>{if(el!==item)el.classList.remove("comment-actions-open")});
+   item.classList.add("comment-actions-open");
+  };
   item.addEventListener("touchstart",e=>{if(e.target.closest("button,a,input,textarea,select"))return;cancel();pressTimer=setTimeout(open,550)},{passive:true});
   ["touchend","touchcancel","touchmove"].forEach(name=>item.addEventListener(name,cancel,{passive:true}));
   item.addEventListener("contextmenu",e=>{e.preventDefault();open()});
