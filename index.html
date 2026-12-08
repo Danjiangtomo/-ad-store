@@ -671,22 +671,27 @@ async function loadAdminAds(){
 async function loadAdminOverview(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
  root.innerHTML='<p class="muted">利用状況を集計中…</p>';
- const [adsResult,usersResult,appsResult,reportsResult,adReportsResult]=await Promise.all([
-  sb.from("ads").select("id,status,views,clicks"),
+ const [adsResult,usersResult,appsResult,reportsResult,adReportsResult,partnersResult]=await Promise.all([
+  sb.from("ads").select("id,status,views,clicks,source_type,media_type"),
   sb.rpc("admin_list_profiles"),
   sb.from("business_applications").select("id,user_id,status"),
   sb.from("review_reports").select("id,status"),
-  sb.from("ad_reports").select("id,status")
+  sb.from("ad_reports").select("id,status"),
+  sb.from("ad_network_partners").select("id,connection_status")
  ]);
- const errors=[adsResult.error,usersResult.error,appsResult.error,reportsResult.error,adReportsResult.error].filter(Boolean);
+ const errors=[adsResult.error,usersResult.error,appsResult.error,reportsResult.error,adReportsResult.error,partnersResult.error].filter(Boolean);
  if(errors.length){root.innerHTML='<div class="notice error">集計の一部を取得できませんでした: '+esc(errors[0].message)+'</div>';return}
- const allAds=adsResult.data||[],allUsers=usersResult.data||[],apps=appsResult.data||[],reports=reportsResult.data||[];
+ const allAds=adsResult.data||[],allUsers=usersResult.data||[],apps=appsResult.data||[],reports=reportsResult.data||[],partners=partnersResult.data||[];
  const published=allAds.filter(x=>x.status==="approved").length,pending=allAds.filter(x=>x.status==="pending").length;
+ const networkAds=allAds.filter(x=>x.source_type==="network"),directAds=allAds.filter(x=>x.source_type!=="network");
+ const publishedVideos=allAds.filter(x=>x.status==="approved"&&x.media_type==="video").length;
  const openReports=reports.filter(x=>x.status==="pending").length+((adReportsResult.data||[]).filter(x=>x.status==="pending").length);
  const views=allAds.reduce((s,x)=>s+Number(x.views||0),0),clicks=allAds.reduce((s,x)=>s+Number(x.clicks||0),0);
  const businesses=new Set([...allUsers.filter(x=>x.role==="business").map(x=>x.id),...apps.filter(x=>x.status==="approved").map(x=>x.user_id)]).size;
- root.innerHTML='<div class="stats"><div class="stat"><span class="muted">登録利用者</span><strong>'+allUsers.length+'</strong></div><div class="stat"><span class="muted">企業アカウント</span><strong>'+businesses+'</strong></div><div class="stat"><span class="muted">登録広告</span><strong>'+allAds.length+'</strong></div><div class="stat"><span class="muted">掲載中の広告</span><strong>'+published+'</strong></div><div class="stat"><span class="muted">審査待ち広告</span><strong>'+pending+'</strong></div><div class="stat"><span class="muted">未対応口コミ通報</span><strong>'+openReports+'</strong></div><div class="stat"><span class="muted">広告閲覧数</span><strong>'+views.toLocaleString("ja-JP")+'</strong></div><div class="stat"><span class="muted">広告クリック数</span><strong>'+clicks.toLocaleString("ja-JP")+'</strong></div></div><p class="muted" style="font-size:12px;margin-top:14px">広告閲覧数・クリック数は、現在の計測仕様で記録された値です。ログアウト状態の閲覧は含まれません。</p>';
+ const manualReady=partners.filter(p=>p.connection_status==="manual_ready").length;
+ root.innerHTML='<div class="stats"><div class="stat"><span class="muted">登録利用者</span><strong>'+allUsers.length+'</strong></div><div class="stat"><span class="muted">企業アカウント</span><strong>'+businesses+'</strong></div><div class="stat"><span class="muted">登録広告</span><strong>'+allAds.length+'</strong></div><div class="stat"><span class="muted">直接投稿広告</span><strong>'+directAds.length+'</strong></div><div class="stat"><span class="muted">提携広告</span><strong>'+networkAds.length+'</strong></div><div class="stat"><span class="muted">掲載中の広告</span><strong>'+published+'</strong></div><div class="stat"><span class="muted">公開中の動画</span><strong>'+publishedVideos+'</strong></div><div class="stat"><span class="muted">審査待ち広告</span><strong>'+pending+'</strong></div><div class="stat"><span class="muted">提携先（手動登録可）</span><strong>'+manualReady+' / '+partners.length+'</strong></div><div class="stat"><span class="muted">未対応通報</span><strong>'+openReports+'</strong></div><div class="stat"><span class="muted">広告閲覧数</span><strong>'+views.toLocaleString("ja-JP")+'</strong></div><div class="stat"><span class="muted">広告クリック数</span><strong>'+clicks.toLocaleString("ja-JP")+'</strong></div></div><p class="muted" style="font-size:12px;margin-top:14px">広告閲覧数・クリック数は、現在の計測仕様で記録された参考値です。ログアウト状態の閲覧や外部ネットワークの請求用イベントは含まれません。</p>';
 }
+
 async function loadAdminManageAds(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
  root.innerHTML='<div class="notice">掲載中・停止中の広告を管理します。提携広告は掲載許諾を確認した外部事業者の素材だけを登録してください。</div><button type="button" class="primary small" id="openNewNetworkAd">＋ 提携広告を登録</button><p class="muted">読み込み中…</p>';
@@ -738,7 +743,7 @@ async function loadAdminNetworkPartners(){
  root.querySelectorAll("[data-partner-add-ad]").forEach(button=>button.onclick=()=>openExternalAdForm(button.dataset.partnerAddAd));
 }
 function openNetworkPartnerForm(){
- $("modalRoot").innerHTML='<div class="modalback" id="networkPartnerBack"><div class="modal"><div class="modalhead"><h2>広告ネットワーク提携先を登録</h2><button class="ghost" id="networkPartnerClose">✕</button></div><div class="notice">登録だけでは自動配信は開始されません。契約・広告素材の利用許諾を確認してください。APIキーや秘密情報は入力しないでください。</div><form id="networkPartnerForm"><div class="field"><label>提携先名 *</label><input id="networkPartnerName" maxlength="120" required></div><div class="field"><label>公式サイト（HTTPS）</label><input id="networkPartnerWebsite" type="url" placeholder="https://"></div><div class="field"><label>連携方式 *</label><select id="networkPartnerType"><option value="manual">手動素材登録</option><option value="vast">VAST（自動連携は未実装）</option><option value="api">API（自動連携は未実装）</option><option value="sdk">SDK（自動連携は未実装）</option></select></div><div class="field"><label>初期状態</label><select id="networkPartnerStatus"><option value="not_connected">未接続</option><option value="manual_ready">契約確認済み・手動素材登録可</option></select></div><div class="field"><label>メモ</label><textarea id="networkPartnerNotes" maxlength="1500" placeholder="契約内容、素材の使用範囲、計測方法など"></textarea></div><button class="primary" style="width:100%">提携先を保存</button><div id="networkPartnerMsg"></div></form></div></div>';
+ $("modalRoot").innerHTML='<div class="modalback" id="networkPartnerBack"><div class="modal"><div class="modalhead"><h2>広告ネットワーク提携先を登録</h2><button class="ghost" id="networkPartnerClose">✕</button></div><div class="notice">登録だけでは自動配信は開始されません。契約・広告素材の利用許諾を確認してください。APIキーや秘密情報は入力しないでください。</div><form id="networkPartnerForm"><div class="field"><label>提携先名 *</label><input id="networkPartnerName" maxlength="120" required></div><div class="field"><label>公式サイト（HTTPS）</label><input id="networkPartnerWebsite" type="url" placeholder="https://"></div><div class="field"><label>連携方式 *</label><select id="networkPartnerType"><option value="manual">手動素材登録</option><option value="vast">VAST（自動連携は未実装）</option><option value="api">API（自動連携は未実装）</option><option value="sdk">SDK（自動連携は未実装）</option></select></div><div class="field"><label>初期状態</label><select id="networkPartnerStatus"><option value="not_connected">未接続</option><option value="manual_ready">契約確認済み・手動素材登録可</option></select></div><label class="field" style="display:flex;gap:10px;align-items:flex-start"><input id="networkPartnerRightsConfirmed" type="checkbox" style="width:auto;margin-top:5px"><span>提携契約、広告素材の再掲載許諾、遷移先・計測条件を確認済みです。</span></label><div class="field"><label>メモ</label><textarea id="networkPartnerNotes" maxlength="1500" placeholder="契約内容、素材の使用範囲、計測方法など"></textarea></div><button class="primary" style="width:100%">提携先を保存</button><div id="networkPartnerMsg"></div></form></div></div>';
  $("networkPartnerClose").onclick=()=>$("modalRoot").innerHTML="";
  $("networkPartnerBack").onclick=e=>{if(e.target.id==="networkPartnerBack")$("modalRoot").innerHTML=""};
  $("networkPartnerType").onchange=()=>{if($("networkPartnerType").value!=="manual"&&$("networkPartnerStatus").value==="manual_ready")$("networkPartnerStatus").value="not_connected"};
@@ -750,6 +755,7 @@ function openNetworkPartnerForm(){
    if(!name)throw new Error("提携先名を入力してください。");
    if(rawWebsite&&!website_url)throw new Error("公式サイトはHTTPSのURLを入力してください。");
    if(connection_status==="manual_ready"&&integration_type!=="manual")throw new Error("VAST / API / SDK方式は自動接続がまだ実装されていないため、手動素材登録可にはできません。");
+   if(connection_status==="manual_ready"&&!$("networkPartnerRightsConfirmed").checked)throw new Error("提携契約と素材の再掲載許諾を確認したうえでチェックしてください。");
    const {error}=await sb.from("ad_network_partners").insert({name,website_url,integration_type,connection_status,notes:$("networkPartnerNotes").value.trim(),created_by:user.id});
    if(error)throw new Error("提携先を保存できませんでした: "+error.message);
    $("modalRoot").innerHTML="";await loadAdminNetworkPartners();
@@ -1172,7 +1178,7 @@ async function renderCompanyProfilePage(){
  const description=companyData?.description||"";
  const website=companyData?.website_url||"";
  const safeWebsite=(()=>{try{const u=new URL(website);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}})();
- const companyAds=ads.filter(x=>x.owner_id===ownerId&&x.status==="approved"&&x.source_type!=="network");
+ const companyAds=ads.filter(x=>x.owner_id===ownerId&&x.status==="approved"&&x.source_type!=="network"&&placementMatches(x,"profile"));
  let isFollowed=false;
  if(user){
   const {data,error}=await sb.from("user_company_follows").select("id").eq("user_id",user.id).eq("company_user_id",ownerId).maybeSingle();
