@@ -84,7 +84,11 @@ body.reels-mode #reelFeed{position:fixed;inset:0;z-index:20}
 body.reels-mode>#modalRoot{position:fixed;inset:0;z-index:2147482999;pointer-events:none}
 .ad-detail-backdrop{position:fixed;inset:0;display:block;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 10px 24px;pointer-events:auto}
 .ad-detail-modal{width:min(560px,100%);max-height:none;min-height:0;overflow:visible;margin:0 auto;padding:24px;touch-action:pan-y}
-@media(max-width:600px){.ad-detail-backdrop{padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 18px)}.ad-detail-modal{width:100%;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}}
+@media(max-width:600px){
+ /* Keep the fixed five-item main menu fully visible; end the detail viewport above it. */
+ .ad-detail-backdrop{top:0;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));height:auto;max-height:none;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 8px) 10px 18px;scroll-padding-bottom:18px}
+ .ad-detail-modal{width:100%;max-height:none;min-height:0;overflow:visible;margin:0 auto;padding:20px 18px 28px}
+}
 
 </style>
 </head>
