@@ -163,7 +163,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function isNetworkAd(ad){return ad?.source_type==="network"}
-function placementMatches(ad,slot){const value=ad?.placement||"all";return value==="all"||value===slot}
+function placementMatches(ad,slot){if(ad?.source_type!=="network"&&ad?.media_type==="video")return slot==="reels";const value=ad?.placement||"all";return value==="all"||value===slot}
 function safeHttpsUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch{return ""}}
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab","adminNetworkTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
@@ -1337,7 +1337,7 @@ function openAdForm(editId=null){
   e.preventDefault();
   const btn=e.target.querySelector("button.primary");if(btn.disabled)return;
   btn.disabled=true;
-  let uploadedPath=null;
+  let uploadedPath=null,databaseSaved=false;
   try{
    const title=$("adTitle").value.trim(),genre=$("adProductGenre").value.trim(),rawTarget=$("adUrl").value.trim();
    if(!title||!genre)throw new Error("広告タイトルと商品・サービスのジャンルを入力してください。");
@@ -1368,6 +1368,7 @@ function openAdForm(editId=null){
     savedId=result.data?.id||null;saveError=result.error;
    }
    if(saveError)throw new Error("広告を保存できませんでした: "+saveError.message);
+   databaseSaved=true;
    const oldPath=editing?.media_url&&uploadedPath?storagePathFromAdMediaUrl(editing.media_url):null;
    if(oldPath)await sb.storage.from("ad-media").remove([oldPath]);
    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
@@ -1377,8 +1378,10 @@ function openAdForm(editId=null){
    if(mailResult.error||mailResult.data?.error)notice("businessMsg",(editing?"広告情報は更新され再審査待ちになりましたが":"広告申請は保存されましたが")+"、メール通知に失敗しました。"+(mailResult.data?.error||mailResult.error.message),"error");
    else notice("businessMsg",editing?"広告情報を更新しました。再審査待ちです。":"広告掲載を申請しました。審査待ちです。","success");
   }catch(err){
-   if(uploadedPath){const cleanup=await sb.storage.from("ad-media").remove([uploadedPath]);if(cleanup.error)console.warn("Failed to remove unused ad media:",cleanup.error.message)}
-   notice("adMsg",err instanceof Error?err.message:"予期しないエラーが発生しました。通信状況を確認して、もう一度お試しください。","error");
+   if(uploadedPath&&!databaseSaved){const cleanup=await sb.storage.from("ad-media").remove([uploadedPath]);if(cleanup.error)console.warn("Failed to remove unused ad media:",cleanup.error.message)}
+   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+   if(databaseSaved){$("modalRoot").innerHTML="";notice("businessMsg","広告データは保存され、審査待ちです。ただし、画面更新または通知処理でエラーが発生しました: "+(err instanceof Error?err.message:"不明なエラー"),"error")}
+   else notice("adMsg",err instanceof Error?err.message:"予期しないエラーが発生しました。通信状況を確認して、もう一度お試しください。","error");
   }finally{
    btn.disabled=false;
   }
