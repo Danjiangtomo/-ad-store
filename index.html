@@ -638,15 +638,35 @@ async function loadAdminBusinesses(){
 async function loadAdminAds(){
  const root=$("adminContent");if(!root)return;
  if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">この画面を利用する権限がありません。</div>';return}
- root.innerHTML='<div class="notice">審査待ちの広告を確認し、内容を確認してから承認または却下してください。</div><p class="muted">読み込み中…</p>';
- const {data,error}=await sb.from("ads").select("id,title,company_name,category,price,description,target_url,media_url,media_type,owner_id,created_at,status").eq("status","pending").order("created_at",{ascending:true});
+ root.innerHTML='<div class="notice">審査待ちの広告を確認し、内容を確認してから承認または却下してください。<a href="./advertiser-policy.html" target="_blank" rel="noopener">広告掲載基準</a>も確認してください。</div><p class="muted">読み込み中…</p>';
+ const {data,error}=await sb.from("ads").select("id,title,company_name,category,price,description,target_url,media_url,media_type,owner_id,created_at,status,source_type,placement,external_provider,external_campaign_id").eq("status","pending").order("created_at",{ascending:true});
  if(error){root.innerHTML='<div class="notice error">広告一覧を取得できませんでした: '+esc(error.message)+'</div>';return}
  if(!data?.length){root.innerHTML='<div class="empty">現在、審査待ちの広告はありません。</div>';return}
- root.innerHTML=data.map(a=>'<article class="panel" style="margin:14px 0"><h3>'+esc(a.title)+'</h3><p class="muted">'+esc(a.company_name)+' ・ '+esc(a.category)+' ・ '+yen(a.price)+'</p>'+(a.media_url?(a.media_type==="video"?'<video controls style="width:100%;max-height:320px" src="'+esc(a.media_url)+'"></video>':'<img style="width:100%;max-height:320px;object-fit:contain;background:#f6f7fb;border-radius:12px" src="'+esc(a.media_url)+'" alt="広告画像">'):'<p class="muted">画像なし</p>')+'<p style="white-space:pre-wrap;line-height:1.8">'+esc(a.description||"説明なし")+'</p>'+(a.target_url?'<p><a href="'+esc(a.target_url)+'" target="_blank" rel="noopener">リンク先を確認する</a></p>':'')+'<p class="muted" style="font-size:12px">申請日時：'+new Date(a.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" data-admin-approve="'+a.id+'">承認する</button><button class="danger" data-admin-reject="'+a.id+'">却下する</button></div></article>').join("");
- const decide=async(id,status,button)=>{const label=status==="approved"?"承認":"却下";if(!confirm("この広告を"+label+"しますか？"))return;button.disabled=true;const {data,error}=await sb.from("ads").update({status}).eq("id",id).eq("status","pending").select("id").maybeSingle();if(error||!data){button.disabled=false;notice("adminContent",error?"審査結果を保存できませんでした: "+error.message:"この広告はすでに審査済みです。","error");await loadAdminAds();return}const mail=await sb.functions.invoke("business-review",{body:{action:"notify_ad_result",ad_id:id}});if(mail.error||mail.data?.error){notice("adminContent","審査結果は保存されましたが、メール送信に失敗しました: "+(mail.data?.error||mail.error.message),"error")}else{notice("adminContent",label+"しました。広告主へ結果メールを送信しました。","success")}await loadAdminAds()};
+ root.innerHTML=data.map(a=>{
+  const destination=safeHttpsUrl(a.target_url);
+  const sourceInfo=isNetworkAd(a)?'<div class="notice"><strong>提携広告</strong> · 提供元：'+esc(a.external_provider||"未設定")+' · 配置：'+esc(a.placement)+' · キャンペーン：'+esc(a.external_campaign_id||"")+'</div>':'<div class="notice">企業からの直接投稿</div>';
+  return '<article class="panel" style="margin:14px 0"><h3>'+esc(a.title)+'</h3>'+sourceInfo+'<p class="muted">'+esc(a.company_name)+' ・ '+esc(a.category)+' ・ '+yen(a.price)+'</p>'+(a.media_url?(a.media_type==="video"?'<video controls playsinline style="width:100%;max-height:320px" src="'+esc(a.media_url)+'"></video>':'<img style="width:100%;max-height:320px;object-fit:contain;background:#f6f7fb;border-radius:12px" src="'+esc(a.media_url)+'" alt="広告画像">'):'<p class="muted">画像なし</p>')+'<p style="white-space:pre-wrap;line-height:1.8">'+esc(a.description||"説明なし")+'</p>'+(destination?'<p><a href="'+esc(destination)+'" target="_blank" rel="noopener noreferrer">リンク先を確認する</a></p>':'')+'<p class="muted" style="font-size:12px">申請日時：'+new Date(a.created_at).toLocaleString("ja-JP")+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" data-admin-approve="'+a.id+'">承認する</button><button class="danger" data-admin-reject="'+a.id+'">却下する</button></div></article>';
+ }).join("");
+ const decide=async(id,status,button)=>{
+  const label=status==="approved"?"承認":"却下";
+  if(!confirm("この広告を"+label+"しますか？"))return;
+  button.disabled=true;
+  const {data:updated,error:updateError}=await sb.from("ads").update({status}).eq("id",id).eq("status","pending").select("id").maybeSingle();
+  if(updateError||!updated){button.disabled=false;notice("adminContent",updateError?"審査結果を保存できませんでした: "+updateError.message:"この広告はすでに審査済みです。","error");await loadAdminAds();return}
+  const reviewed=data.find(x=>x.id===id);
+  if(isNetworkAd(reviewed)){
+   notice("adminContent",label+"しました。提携広告は設定した掲載場所へ反映されます。","success");
+   await loadAdminAds();return;
+  }
+  const mail=await sb.functions.invoke("business-review",{body:{action:"notify_ad_result",ad_id:id}});
+  if(mail.error||mail.data?.error)notice("adminContent","審査結果は保存されましたが、メール送信に失敗しました: "+(mail.data?.error||mail.error.message),"error");
+  else notice("adminContent",label+"しました。広告主へ結果メールを送信しました。","success");
+  await loadAdminAds();
+ };
  root.querySelectorAll("[data-admin-approve]").forEach(b=>b.onclick=()=>decide(b.dataset.adminApprove,"approved",b));
  root.querySelectorAll("[data-admin-reject]").forEach(b=>b.onclick=()=>decide(b.dataset.adminReject,"rejected",b));
 }
+
 async function loadAdminOverview(){
  const root=$("adminContent");if(profile?.role!=="admin"){root.innerHTML='<div class="notice error">運営者権限がありません。</div>';return}
  root.innerHTML='<p class="muted">利用状況を集計中…</p>';
