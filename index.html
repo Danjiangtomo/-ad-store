@@ -124,9 +124,14 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const yen=n=>Number(n||0)===0?"価格はお問い合わせ":new Intl.NumberFormat("ja-JP",{style:"currency",currency:"JPY",maximumFractionDigits:0}).format(n);
 function notice(target,text,type=""){const el=$(target);if(el)el.innerHTML='<div class="notice '+type+'">'+esc(text)+'</div>'}
 function setAdminTab(active,loader){["adminAdsTab","adminManageAdsTab","adminOverviewTab","adminBusinessesTab","adminReportsTab","adminCommunityReportsTab","adminAdReportsTab","adminCouponsTab","adminUsersTab"].forEach(id=>{const b=$(id);if(b)b.className=(id===active?"primary":"secondary")+" small"});if(typeof loader==="function")loader()}
+const primaryMenuPages=["reels","community","search","profile"];
+let returningMenuToHome=false;
 function ensurePageBackButton(page){
- if(page==="home"||page==="companyProfile")return;
  const section=$(page+"Page");if(!section)return;
+ if(page==="home"||page==="companyProfile"||primaryMenuPages.includes(page)){
+  section.querySelectorAll("[data-page-back]").forEach(button=>button.remove());
+  return;
+ }
  if(section.querySelector("#savedAdsBack,#profileFollowBack,[data-page-back]"))return;
  const button=document.createElement("button");
  button.type="button";button.className="secondary small";button.dataset.pageBack="true";button.textContent="← 戻る";
@@ -142,6 +147,19 @@ function navigateBack(afterBack=null){
 history.replaceState({...(history.state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.href);
 window.addEventListener("popstate",event=>{
  const fromPage=currentPage,state=event.state;
+ if(returningMenuToHome){
+  returningMenuToHome=false;appPageIndex=0;appPageHistory=["home"];
+  showPage("home",{skipHistory:true});
+  history.replaceState({...(state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.pathname+window.location.search+"#home");
+  return;
+ }
+ if(primaryMenuPages.includes(fromPage)){
+  const targetIndex=state&&Number.isInteger(state.adStorePageIndex)?Math.max(0,state.adStorePageIndex):0;
+  if(targetIndex>0){returningMenuToHome=true;history.go(-targetIndex);return}
+  appPageIndex=0;appPageHistory=["home"];showPage("home",{skipHistory:true});
+  history.replaceState({...(state||{}),adStorePage:"home",adStorePageIndex:0},"",window.location.pathname+window.location.search+"#home");
+  return;
+ }
  let page="home";
  if(state&&Number.isInteger(state.adStorePageIndex)){
   appPageIndex=Math.max(0,state.adStorePageIndex);
