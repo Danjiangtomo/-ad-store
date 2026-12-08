@@ -1158,7 +1158,7 @@ async function renderCompanyProfilePage(){
  const ownerId=companyProfileOwnerId,isOwnCompany=!!user&&user.id===ownerId;
  let approvedOwnApplication=null;
  if(isOwnCompany){const {data,error}=await sb.from("business_applications").select("company_name,website_url").eq("user_id",ownerId).eq("status","approved").order("created_at",{ascending:false}).limit(1).maybeSingle();if(error){root.innerHTML='<div class="notice error">企業利用申請の状態を確認できませんでした: '+esc(error.message)+'</div>';return}approvedOwnApplication=data}
- const canManageOwnCompany=isOwnCompany&&(profile?.role==="business"||!!approvedOwnApplication);
+ const canManageOwnCompany=isOwnCompany&&(profile?.role==="business"||profile?.role==="admin"||!!approvedOwnApplication);
  root.innerHTML='<div class="empty">企業プロフィールを読み込んでいます…</div>';
  let companyData=null;
  const companyResult=await sb.from("company_profiles").select("*").eq("id",ownerId).maybeSingle();
