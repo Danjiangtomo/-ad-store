@@ -379,7 +379,7 @@ async function loadCommunityFeed(){
 function renderHomeFeed(){
  const root=$("homeFeed");if(!root)return;
  const items=[
-  ...ads.filter(a=>placementMatches(a,"feed")).map(a=>({kind:"ad",id:a.id,date:a.created_at,data:a})),
+  ...ads.filter(a=>placementMatches(a,"feed")||(a.media_type==="video"&&placementMatches(a,"reels"))).map(a=>({kind:"ad",id:a.id,date:a.created_at,data:a})),
   ...communityPostsCache.map(p=>({kind:"post",id:p.id,date:p.created_at,data:p}))
  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
  if(!items.length){root.innerHTML='<div class="empty">まだ表示できる広告や投稿はありません。</div>';return}
