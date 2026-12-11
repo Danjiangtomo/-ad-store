@@ -1331,11 +1331,28 @@ async function openAd(id){
  const targetUrl=safeHttpsUrl(a.target_url);
  const openedFromReels=currentPage==="reels",openedFromHome=currentPage==="home";if(openedFromReels)pauseReelVideos();if(openedFromHome)$("homeFeed")?.querySelectorAll("video[data-home-video]").forEach(video=>video.pause());
  if(user){if(openedFromReels)recordReelImpression(id);else{await sb.rpc("record_ad_event",{p_ad_id:id,p_event:"view"});await sb.from("ad_history").insert({user_id:user.id,ad_id:id})}}
- const media=a.media_url?(a.media_type==="video"?'<video class="ad-detail-video-only" src="'+esc(a.media_url)+'" autoplay loop muted playsinline preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" style="display:block;width:100%;max-height:480px;aspect-ratio:auto;object-fit:contain;background:#050505;border-radius:12px"></video>':'<img src="'+esc(a.media_url)+'" alt="'+esc(a.title)+'" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px">'):'';
+ const media=a.media_url?(a.media_type==="video"?'<div class="ad-detail-video-wrap" style="position:relative;width:100%;max-height:480px;overflow:hidden;background:#050505;border-radius:12px"><video class="ad-detail-video-only" id="adDetailVideo" src="'+esc(a.media_url)+'" autoplay loop muted playsinline preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen" style="display:block;width:100%;max-height:480px;aspect-ratio:auto;object-fit:contain;background:#050505"></video><button type="button" id="adDetailSound" aria-label="音声をオンにする" title="音声をオンにする" style="position:absolute;top:14px;left:14px;width:46px;height:46px;border:0;border-radius:50%;background:#0009;color:white;font-size:21px;display:grid;place-items:center;z-index:2">🔇</button><button type="button" id="adDetailPlay" aria-label="一時停止" title="一時停止" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:68px;height:68px;border:0;border-radius:50%;background:#ffffffd9;color:#111;font-size:30px;display:grid;place-items:center;z-index:2">Ⅱ</button></div>':'<img src="'+esc(a.media_url)+'" alt="'+esc(a.title)+'" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px">'):'';
  const companyLink=isNetworkAd(a)?esc(a.company_name||"提携事業者"):(a.owner_id?'<button type="button" class="ghost small" id="companyProfileLink" style="padding:2px 4px;text-decoration:underline;text-underline-offset:3px">'+esc(a.company_name||"企業プロフィール")+'</button>':esc(a.company_name||"企業"));
  const sourceLabel=isNetworkAd(a)?"提携広告":"企業広告";
  $("modalRoot").innerHTML='<div class="modalback ad-detail-backdrop" id="back"><div class="modal ad-detail-modal"><div class="modalhead"><h2>'+esc(a.title)+'</h2><button class="ghost" id="closeModal">✕</button></div>'+media+'<p class="muted">'+sourceLabel+' · '+companyLink+' · '+esc(a.category)+'</p><p style="line-height:1.8">'+esc(a.description||"")+'</p><h3>'+yen(a.price)+'</h3><div class="notice">広告として掲載された情報です。購入・契約前にリンク先で詳細をご確認ください。</div>'+(user?'<button class="ghost small" id="reportAdBtn">この広告を報告</button>':'')+'<div class="adfoot"><button class="secondary" id="modalFav">'+(favorites.has(id)?"♥ お気に入り済み":"♡ お気に入り")+'</button>'+(targetUrl?'<a class="primary" style="text-decoration:none" id="targetLink" href="'+esc(targetUrl)+'" target="_blank" rel="noopener noreferrer">広告の掲載元ページを見る ↗</a>':'')+'</div></div></div>';
  pushOverlayHistory();
+ const detailVideo=$("adDetailVideo"),detailPlay=$("adDetailPlay"),detailSound=$("adDetailSound");
+ if(detailVideo&&detailPlay&&detailSound){
+  const syncDetailVideo=()=>{
+   detailPlay.textContent=detailVideo.paused?"▶":"Ⅱ";
+   detailPlay.setAttribute("aria-label",detailVideo.paused?"再生":"一時停止");
+   detailPlay.title=detailVideo.paused?"再生":"一時停止";
+   detailSound.textContent=detailVideo.muted?"🔇":"🔊";
+   detailSound.setAttribute("aria-label",detailVideo.muted?"音声をオンにする":"音声をオフにする");
+   detailSound.title=detailVideo.muted?"音声をオンにする":"音声をオフにする";
+  };
+  detailVideo.addEventListener("play",syncDetailVideo);
+  detailVideo.addEventListener("pause",syncDetailVideo);
+  detailVideo.addEventListener("volumechange",syncDetailVideo);
+  detailPlay.onclick=()=>{if(detailVideo.paused){const p=detailVideo.play();if(p&&p.catch)p.catch(syncDetailVideo)}else detailVideo.pause()};
+  detailSound.onclick=()=>{detailVideo.muted=!detailVideo.muted;if(!detailVideo.muted&&detailVideo.paused){const p=detailVideo.play();if(p&&p.catch)p.catch(()=>{})}syncDetailVideo()};
+  syncDetailVideo();
+ }
  const closeAdModal=()=>{if(closeOverlayHistory())return;$("modalRoot").innerHTML="";if(openedFromReels&&!document.hidden)bindReelPlayback($("reelFeed"));if(openedFromHome&&!document.hidden)bindHomeFeedVideoPlayback($("homeFeed"))};$("closeModal").onclick=closeAdModal;$("back").onclick=e=>{if(e.target.id==="back")closeAdModal()};
  const companyProfileLink=$("companyProfileLink");if(companyProfileLink)companyProfileLink.onclick=()=>{clearOverlayHistoryForNavigation();openCompanyProfile(a.owner_id,a.company_name,id)};
  $("modalFav").onclick=async()=>{await toggleFavorite(id);$("modalFav").textContent=favorites.has(id)?"♥ お気に入り済み":"♡ お気に入り"};
