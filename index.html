@@ -1094,7 +1094,7 @@ function bindReelPlayback(root){
  if(!videos.length)return;
  const activate=video=>{
   videos.forEach(other=>{if(other!==video)other.pause()});
-  const playResult=video.play();if(playResult&&typeof playResult.catch==="function")playResult.catch(()=>video.classList.add("reel-play-blocked"));
+  const playResult=video.play();if(playResult&&typeof playResult.catch==="function")playResult.catch(()=>{video.muted=true;const sound=video.closest(".reel-item")?.querySelector("[data-reel-mute]");if(sound){sound.textContent="🔇";sound.setAttribute("aria-label","音声をオンにする");sound.title="音声をオンにする"}video.play().then(()=>video.classList.remove("reel-play-blocked")).catch(()=>video.classList.add("reel-play-blocked"))});
   recordReelImpression(video.dataset.reelVideo);
  };
  if("IntersectionObserver" in window){
