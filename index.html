@@ -1184,7 +1184,7 @@ function bindReelPlayback(root){
   videos.forEach(video=>reelObserver.observe(video));
  }else activate(videos[0]);
 }
-document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseReelVideos();else if(currentPage==="reels"&&!$("modalRoot").innerHTML.trim())bindReelPlayback($("reelFeed"))});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseReelVideos();$("homeFeed")?.querySelectorAll("video[data-home-video]").forEach(video=>video.pause())}else if(currentPage==="reels"&&!$("modalRoot").innerHTML.trim())bindReelPlayback($("reelFeed"));else if(currentPage==="home"&&!$("modalRoot").innerHTML.trim())bindHomeFeedVideoPlayback($("homeFeed"))});
 function syncReelActionState(adId){
  const root=$("reelFeed");if(!root)return;
  root.querySelectorAll("[data-reel-fav]").forEach(button=>{if(button.dataset.reelFav!==adId)return;const active=favorites.has(adId);button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));button.innerHTML=socialIcon("heart",active)+'<span>お気に入り</span>'});
