@@ -1088,15 +1088,48 @@ function recordReelImpression(adId){
  sb.rpc("record_ad_event",{p_ad_id:adId,p_event:"view"}).then(({error})=>{if(error)console.warn("Reel view event could not be recorded:",error)});
  sb.from("ad_history").insert({user_id:user.id,ad_id:adId}).then(({error})=>{if(error)console.warn("Reel history could not be recorded:",error)});
 }
+function syncReelSoundButton(video){
+ const sound=video.closest(".reel-item")?.querySelector("[data-reel-mute]");
+ if(!sound)return;
+ sound.textContent=video.muted?"🔇":"🔊";
+ sound.setAttribute("aria-label",video.muted?"音声をオンにする":"音声をオフにする");
+ sound.title=video.muted?"音声をオンにする":"音声をオフにする";
+}
 function bindReelPlayback(root){
  if(reelObserver){reelObserver.disconnect();reelObserver=null}
  const videos=[...root.querySelectorAll("video[data-reel-video]")];
  if(!videos.length)return;
+ const showVideoError=video=>{
+  const item=video.closest(".reel-item");
+  if(item&&!item.querySelector(".reel-video-error")){
+   const message=document.createElement("div");
+   message.className="reel-video-error";
+   message.textContent="この動画を再生できません。";
+   item.appendChild(message);
+  }
+ };
  const activate=video=>{
   videos.forEach(other=>{if(other!==video)other.pause()});
-  const playResult=video.play();if(playResult&&typeof playResult.catch==="function")playResult.catch(()=>{video.muted=true;const sound=video.closest(".reel-item")?.querySelector("[data-reel-mute]");if(sound){sound.textContent="🔇";sound.setAttribute("aria-label","音声をオンにする");sound.title="音声をオンにする"}video.play().then(()=>video.classList.remove("reel-play-blocked")).catch(()=>video.classList.add("reel-play-blocked"))});
+  syncReelSoundButton(video);
+  let playResult;
+  try{playResult=video.play()}catch(error){playResult=Promise.reject(error)}
+  if(playResult&&typeof playResult.then==="function"){
+   playResult.then(()=>video.classList.remove("reel-play-blocked")).catch(()=>{
+    /* 音声付き自動再生を拒否された場合だけ、消音に切り替えて再試行する */
+    video.muted=true;
+    syncReelSoundButton(video);
+    let mutedResult;
+    try{mutedResult=video.play()}catch(error){mutedResult=Promise.reject(error)}
+    Promise.resolve(mutedResult).then(()=>video.classList.remove("reel-play-blocked")).catch(()=>video.classList.add("reel-play-blocked"));
+   });
+  }
   recordReelImpression(video.dataset.reelVideo);
  };
+ videos.forEach(video=>{
+  video.addEventListener("error",()=>showVideoError(video));
+  video.addEventListener("volumechange",()=>syncReelSoundButton(video));
+  syncReelSoundButton(video);
+ });
  if("IntersectionObserver" in window){
   reelObserver=new IntersectionObserver(entries=>{
    entries.forEach(entry=>{
@@ -1105,8 +1138,8 @@ function bindReelPlayback(root){
     else video.pause();
    });
   },{root,threshold:[0,0.25,0.65,1]});
-  videos.forEach(video=>{video.addEventListener("error",()=>{const item=video.closest(".reel-item");if(item&&!item.querySelector(".reel-video-error")){const message=document.createElement("div");message.className="reel-video-error";message.textContent="この動画を再生できません。";item.appendChild(message)}});reelObserver.observe(video)});
- }else{videos.forEach(video=>video.addEventListener("error",()=>{const item=video.closest(".reel-item");if(item&&!item.querySelector(".reel-video-error")){const message=document.createElement("div");message.className="reel-video-error";message.textContent="この動画を再生できません。";item.appendChild(message)}}));activate(videos[0])}
+  videos.forEach(video=>reelObserver.observe(video));
+ }else activate(videos[0]);
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseReelVideos();else if(currentPage==="reels"&&!$("modalRoot").innerHTML.trim())bindReelPlayback($("reelFeed"))});
 function syncReelActionState(adId){
